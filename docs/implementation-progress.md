@@ -15,28 +15,19 @@ alone do not establish acceptance.
 | 1 | 1.4 Langfuse tracing & redaction | VERIFIED | [Milestone A](acceptance/milestone-a.md): 4 live traces persisted in Langfuse v2 (`secret_leaked: false`), visually confirmed by user |
 | 1 | 1.5 Local zero-cost stack & live smoke | VERIFIED | All 4 pinned Docker containers `(healthy)`; live chat, 768-dim embed, gateway/app fallback, invalid-key rejection, and Langfuse UI screenshot confirmed |
 
+| 2–7 | Milestone B — Multi-agent research pipeline | TESTED | [Milestone B](acceptance/milestone-b.md): typed schemas, SSRF safety, swappable `Retriever`, snapshots, Wikipedia/OpenAlex web search, Postgres+pgvector RAG (4-doc `corpus/`), Planner, Fact-Checker, Synthesizer, LangGraph parallel orchestration + bounded re-search, E2E CLI. `85 passed, 13 subtests`; live 40-observation Langfuse trace `5ab8594c-9a49-43d5-bc92-eba861a8349b` (`secret_leaked: false`). Awaiting user acceptance & commit approval |
+
 ## Remaining milestones
 
-All automated and live checks for **Milestone A** (Features 1.3–1.5) pass
-(`75 passed, 13 subtests`, 4 live Langfuse traces verified). See
-[docs/acceptance/milestone-a.md](acceptance/milestone-a.md).
-Features in Phase 2 and later remain NOT_STARTED.
-
-Features after 1.2 remain NOT_STARTED. Add individual feature rows as each
-phase opens. The [rubric tracker](evaluation-rubric.md) records required
-evidence throughout development.
+Next after Milestone B approval: **Milestone C (FastAPI backend, persistence,
+SSE streaming, responsive editorial Next.js workspace)** and **Milestone D
+(30+ golden dataset cases, eval runner, LLM judge, Langfuse scores, security
+hardening, Docker Compose app deployment & 3 live demos)**.
 
 | Phase | Feature range | Goal |
 | --- | --- | --- |
-| 1 | 1.2–1.5 | Gateway client, resilience and real Langfuse integration |
-| 2 | 2.1–2.4 | Typed contracts, shared state, graph and limits |
-| 3 | 3.1–3.2 | Planner and output validation |
-| 4 | 4.1–4.4 | Web search, extraction, snapshots and passages |
-| 5 | 5.1–5.5 | Document ingestion, vector retrieval and parallel search |
-| 6 | 6.1–6.7 | Atomic claims, evidence, verdicts, confidence and bounded retries |
-| 7 | 7.1–7.5 | Synthesis, citation checks, full ledger and CLI |
-| 8 | 8.1–8.4 | API, persistence, jobs and ordered events |
-| 9 | 9.0–9.6 | Approved design, live workspace, accessible reports and evidence inspection |
-| 10 | 10.1–10.5 | Safety, failure recovery and reproducibility review |
-| 11 | 11.1–11.5 | Reviewed dataset, runner, judges, release scores and optimization |
-| 12 | 12.1–12.4 | Release gate, containers, deployment and live demonstration |
+| 8 | 8.1–8.4 | FastAPI API, Postgres persistence, jobs and ordered SSE events |
+| 9 | 9.0–9.6 | Approved editorial workspace, live progress, report reader, claim inspector, history, library & evals |
+| 10 | 10.1–10.5 | Safety, prompt-injection, PII, SSRF, failure recovery and reproducibility hardening |
+| 11 | 11.1–11.5 | 30–40+ human-reviewed golden cases, eval runner, judge, Langfuse scores and optimization |
+| 12 | 12.1–12.4 | Release CI gate, full Docker Compose, deployment and 3 live demos |

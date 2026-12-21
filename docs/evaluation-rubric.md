@@ -3,12 +3,13 @@
 Each rating is an engineering readiness estimate from 1 to 5. A rating of
 1 is the floor for missing evidence. It does not mean the judges awarded
 points. Compute each contribution as weight × rating / 5 and sum after each
-completed phase. Phase 0 readiness was **23.8/100**. After live **Milestone A** verification
-(real LiteLLM Proxy + Ollama + self-hosted Langfuse v2), estimated readiness
-is **36.2/100** (floor 20.0 + above-floor 16.2). **The mandatory 60-point cap
-is cleared** because both live AI Gateway routing and live Langfuse tracing
-are now verified. This is an engineering self-assessment; no research success
-rate has been measured yet.
+completed phase. Phase 0 readiness was **23.8/100**. After live **Milestone A** (`36.2/100`)
+and **Milestone B** (real LangGraph parallel pipeline, pgvector RAG, live
+Wikipedia/OpenAlex retrieval, deterministic fact-checking & citation
+validation, 40-observation Langfuse trace), estimated readiness is
+**47.8/100** (floor 20.0 + above-floor 27.8). **The mandatory 60-point cap
+is cleared.** This is an engineering self-assessment; the golden dataset
+task success rate is not yet measured (Milestone D).
 
 The project is capped at 60 without both working Langfuse tracing and gateway
 routing. Tie-breakers prioritize reliability, presentation, then UI.
@@ -29,6 +30,7 @@ test or trace for the criterion yet.
 | C | `.gitignore`, `.env.example`, `src/verilens/config.py`, `tests/test_config.py` | 22 configuration tests and full regression passed. Personal redaction and recovery checks passed. [Run #3](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50789508504) | None |
 | D | `docs/architecture.md` | Design only. No execution evidence | None |
 | E | `src/verilens/gateway.py`, `src/verilens/gateway_resilience.py`, `src/verilens/tracing.py`, `docker-compose.yml`, `infra/litellm/config.yaml`, `tests/test_gateway_resilience.py`, `tests/test_tracing.py` | Ruff, `ty`, `75 passed, 13 subtests`; all 4 pinned containers `(healthy)`; live chat, 768-dim embed, gateway/app fallback, invalid-key rejection, and Langfuse read-back (`secret_leaked: false`) passed | `3c68a1b4-62ad-4b95-97ed-31c2fa076ceb`, `5fd9f32b-8f6d-492e-aa53-2f27df56cfbc`, `1d492029-08e8-47ef-8f6a-dd6e765063a7`, `513d580b-e1ff-4720-97ef-d4276a638afb` |
+| F | `src/verilens/schemas.py`, `src/verilens/safety.py`, `src/verilens/retrieval/`, `src/verilens/agents/`, `src/verilens/graph.py`, `src/verilens/cli.py`, `corpus/`, `tests/test_milestone_b.py` | Ruff, `ty`, `85 passed, 13 subtests`; fixture CLI `supported: 1` (`Citation Check: PASS`); live E2E run ingested 4 corpus docs into pgvector, fetched Wikipedia + OpenAlex, ran 2 LangGraph rounds (`Citation Check: PASS`, `secret_leaked: false`) | `5ab8594c-9a49-43d5-bc92-eba861a8349b` |
 
 ## Criteria
 
@@ -47,12 +49,12 @@ exists.
 | --- | --- | ---: | --- | ---: | --- | --- | --- |
 | Reliability | Task success on golden dataset | 8 | IN_PROGRESS | 1 | B | At least 90% on 30+ human-reviewed cases in Langfuse. Two unlabelled drafts exist | Review origins and labels, expand toward 40 cases |
 | Reliability | Error handling, retries and fallbacks | 6 | TESTED | 4 | E | Live gateway-level (`verilens-broken-demo`) and app-level (`verilens-broken-nofallback`→`verilens-fast`) fallbacks verified in Langfuse with retry/fallback events | Exercise recovery during end-to-end research runs |
-| Reliability | Guardrails and safety | 6 | IN_PROGRESS | 2 | C, E | Config + trace secret/synthetic-PII redaction and live invalid-key rejection (`401`, non-retryable) verified. Prompt-injection and SSRF defenses remain open | Add URL validation & injection checks in Milestone B |
-| Reliability | Consistency and reproducibility | 5 | IN_PROGRESS | 2 | A, B | Pinned setup and draft version exist. Need stable verdicts on frozen evidence | Record prompt, model and snapshot versions |
-| Agent Architecture and Depth | Multi-agent design fit | 8 | NOT_STARTED | 1 | D | Need execution evidence for parallel search and corrective routing | Test graph fan-out, merge and termination |
-| Agent Architecture and Depth | Code quality and readiness | 7 | IN_PROGRESS | 3 | A | Static checks and hosted CI pass. Containerization and the release evaluation gate remain open | Extend CI as services and evaluation cases mature |
-| Agent Architecture and Depth | Tool and data integration | 5 | IN_PROGRESS | 2 | E | Live LiteLLM + Ollama chat, 768-dim embeddings, and Postgres+pgvector container healthy. Search/extraction and corpus ingestion remain open | Build web & document retrieval in Milestone B |
-| Observability and Gateway | Langfuse tracing depth | 6 | TESTED | 4 | E | 4 live traces verified via read-back API (`SPAN`, `GENERATION`, `EVENT`, tokens, `cost_status: unavailable`, `secret_leaked: false`). Full multi-agent pipeline spans pending | Propagate traces across LangGraph nodes in Milestone B |
+| Reliability | Guardrails and safety | 6 | TESTED | 3 | C, E, F | Secret/PII redaction, live invalid-key rejection, SSRF IP/URL validation, prompt-injection detection, and `<untrusted_evidence>` boundaries tested | Add adversarial injection suite in Milestone D |
+| Reliability | Consistency and reproducibility | 5 | IN_PROGRESS | 3 | A, B, F | Pinned Docker digests & deps, prompt versions, local snapshots, stable IDs, deterministic verdicts & citation checks | Measure repeatability on frozen golden cases in Milestone D |
+| Agent Architecture and Depth | Multi-agent design fit | 8 | TESTED | 4 | D, F | Real LangGraph parallel fan-out/fan-in (`web_search`, `document_search`), bounded conditional re-search loop, and deterministic verdict/citation separation verified live | Expose live events via FastAPI SSE in Milestone C |
+| Agent Architecture and Depth | Code quality and readiness | 7 | TESTED | 4 | A, F | Strictly typed (`ty`), Ruff clean, `85 passed, 13 subtests`, modular `retrieval/` contract, hosted CI green | Add FastAPI/Next.js checks & eval gate in Milestones C–D |
+| Agent Architecture and Depth | Tool and data integration | 5 | TESTED | 4 | E, F | Live LiteLLM + Ollama, 768-dim Postgres+pgvector RAG with 4-doc corpus, live Wikipedia + OpenAlex web search, and local snapshots verified | Tune `verilens-primary` (8B) prompts & add user upload UI in Milestone C |
+| Observability and Gateway | Langfuse tracing depth | 6 | TESTED | 5 | E, F | 40-observation live multi-agent trace verified via read-back API (`SPAN`, `GENERATION`, `EVENT`, tokens, `cost_status: unavailable`, `secret_leaked: false`) | Attach eval scores per release in Milestone D |
 | Observability and Gateway | Evaluation and scores | 4 | IN_PROGRESS | 1 | B | Need versioned human and judge results per release | Review draft cases before scoring |
 | Observability and Gateway | AI Gateway setup | 5 | TESTED | 4 | E | Live LiteLLM Proxy + Ollama routing, restricted virtual key (`max_budget: 5.0`, `rpm_limit: 60`), invalid-key rejection, 768-dim embeddings, and gateway-level fallback verified | Keep virtual key tracking active across Milestone B runs |
 | User Interface | Usability and flow | 6 | NOT_STARTED | 1 | — | New-user task completed unaided | Define an observed research task |
