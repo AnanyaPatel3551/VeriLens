@@ -1,0 +1,47 @@
+model_list:
+  # Primary reasoning/verification model (local Ollama via host machine, $0 cost).
+  - model_name: verilens-primary
+    litellm_params:
+      model: ollama/llama3:latest
+      api_base: http://host.docker.internal:11434
+
+  # Fast lightweight model for extraction, smoke checks, and fallback.
+  - model_name: verilens-fast
+    litellm_params:
+      model: ollama/llama3.2:3b
+      api_base: http://host.docker.internal:11434
+
+  # Local embedding model for pgvector document retrieval.
+  - model_name: verilens-embed
+    litellm_params:
+      model: ollama/nomic-embed-text:latest
+      api_base: http://host.docker.internal:11434
+
+  # Controlled unreachable route with LiteLLM GATEWAY-level fallback to verilens-fast.
+  - model_name: verilens-broken-demo
+    litellm_params:
+      model: openai/unavailable-demo
+      api_base: http://127.0.0.1:9
+      api_key: demo-unused-local
+      timeout: 2
+
+  # Controlled unreachable route with NO gateway fallback (tests APP-level ResilientGateway fallback).
+  - model_name: verilens-broken-nofallback
+    litellm_params:
+      model: openai/unavailable-demo
+      api_base: http://127.0.0.1:9
+      api_key: demo-unused-local
+      timeout: 2
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 0
+  fallbacks:
+    - verilens-primary:
+        - verilens-fast
+    - verilens-broken-demo:
+        - verilens-fast
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

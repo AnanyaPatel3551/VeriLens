@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from verilens.config import load_settings
 from verilens.gateway import (
+    EmbeddingRequest,
     GatewayError,
     GatewayRequest,
     Message,
@@ -254,3 +255,76 @@ def test_log_contains_only_safe_metadata(caplog: pytest.LogCaptureFixture) -> No
     assert "synthetic-secret" not in serialized
     assert "Synthetic question" not in serialized
     assert "answer" not in serialized
+
+
+def test_embed_success_and_cost_header() -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert str(req.url) == "https://gateway.invalid/custom/v1/embeddings"
+        body = json.loads(req.content)
+        assert body == {"model": "embed-route", "input": ["alpha", "beta"]}
+        return httpx.Response(
+            200,
+            json={
+                "model": "embed-route",
+                "data": [
+                    {"index": 1, "embedding": [0.3, 0.4]},
+                    {"index": 0, "embedding": [0.1, 0.2]},
+                ],
+                "usage": {"prompt_tokens": 6, "total_tokens": 6},
+            },
+            headers={"x-request-id": "emb-1", "x-litellm-response-cost": "0.00025"},
+        )
+
+    async def run() -> None:
+        async with OpenAICompatibleGateway(
+            load_settings(None, environ=ENV),
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            result = await client.embed(
+                EmbeddingRequest(
+                    model="embed-route", agent="indexer", inputs=("alpha", "beta")
+                )
+            )
+        assert result.vectors == ((0.1, 0.2), (0.3, 0.4))
+        assert result.usage.total_tokens == 6
+        assert result.cost_usd == pytest.approx(0.00025)
+        assert result.gateway_request_id == "emb-1"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("bad_cost", ["", "not-a-number", "-0.1", "nan", "inf"])
+def test_invalid_cost_header_stays_none(bad_cost: str) -> None:
+    async def run() -> None:
+        async with OpenAICompatibleGateway(
+            load_settings(None, environ=ENV),
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(
+                    200,
+                    json=response(),
+                    headers={"x-litellm-response-cost": bad_cost},
+                )
+            ),
+        ) as client:
+            result = await client.complete(request())
+        assert result.cost_usd is None
+
+    asyncio.run(run())
+
+
+def test_embed_rejects_mismatched_count_and_nonfinite() -> None:
+    async def run(data: list[dict[str, object]]) -> None:
+        async with OpenAICompatibleGateway(
+            load_settings(None, environ=ENV),
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(200, json={"model": "e", "data": data})
+            ),
+        ) as client:
+            with pytest.raises(GatewayError, match="invalid_response"):
+                await client.embed(
+                    EmbeddingRequest(model="e", agent="indexer", inputs=("a",))
+                )
+
+    asyncio.run(run([]))
+    asyncio.run(run([{"index": 0, "embedding": ["bad"]}]))
+    asyncio.run(run([{"index": 2, "embedding": [0.1]}]))

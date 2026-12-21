@@ -10,14 +10,17 @@ alone do not establish acceptance.
 | 0 | 0.2 Project initialization | VERIFIED | [Acceptance](acceptance/0.2.md) and [published checkpoint](https://github.com/AnanyaPatel3551/VeriLens/commit/874cf9f8f129d7ea63013262d1eec833eda13686) |
 | 0 | 0.3 Engineering standards | VERIFIED | [Acceptance](acceptance/0.3.md) and [passing CI for f8fbba2](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50752194880) |
 | 1 | 1.1 Configuration management | VERIFIED | [Personal acceptance](acceptance/1.1.md), 22 configuration tests, full regression, engineering checks and [passing CI Run #3](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50789508504) |
-| 1 | 1.2 Common AI Gateway client (offline) | TESTED | [Acceptance](acceptance/1.2.md), 21 gateway tests, 57 total + 13 subtests, PowerShell fixture checks passed. Live routing blocked pending Milestone A local LiteLLM + Ollama setup |
+| 1 | 1.2 Common AI Gateway client | VERIFIED | [Acceptance](acceptance/1.2.md), 21+ gateway tests, PowerShell fixture checks passed, committed at `815083d` |
+| 1 | 1.3 Gateway reliability controls | VERIFIED | [Milestone A](acceptance/milestone-a.md): retries, backoff, gateway vs app fallback, async-safe `RunBudget`, `AsyncRateLimiter`, `embed()`, and live LiteLLM tests verified |
+| 1 | 1.4 Langfuse tracing & redaction | VERIFIED | [Milestone A](acceptance/milestone-a.md): 4 live traces persisted in Langfuse v2 (`secret_leaked: false`), visually confirmed by user |
+| 1 | 1.5 Local zero-cost stack & live smoke | VERIFIED | All 4 pinned Docker containers `(healthy)`; live chat, 768-dim embed, gateway/app fallback, invalid-key rejection, and Langfuse UI screenshot confirmed |
 
 ## Remaining milestones
 
-Feature 1.2 offline adapter checks are complete and awaiting commit approval.
-No fellowship gateway is provided, so Milestone A will configure a zero-cost
-local stack (LiteLLM Proxy + Ollama + self-hosted Langfuse). Features 1.3 and
-later remain NOT_STARTED.
+All automated and live checks for **Milestone A** (Features 1.3–1.5) pass
+(`75 passed, 13 subtests`, 4 live Langfuse traces verified). See
+[docs/acceptance/milestone-a.md](acceptance/milestone-a.md).
+Features in Phase 2 and later remain NOT_STARTED.
 
 Features after 1.2 remain NOT_STARTED. Add individual feature rows as each
 phase opens. The [rubric tracker](evaluation-rubric.md) records required

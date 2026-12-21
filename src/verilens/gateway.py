@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import math
 import re
 import time
 from typing import Literal
@@ -53,6 +54,26 @@ class GatewayResult(Contract):
     structured: BaseModel | None = Field(default=None, repr=False)
 
 
+class EmbeddingRequest(Contract):
+    model: str = Field(min_length=1, max_length=200, pattern=r"^\S+$")
+    inputs: tuple[str, ...] = Field(min_length=1, max_length=128, repr=False)
+    project: str = Field(default="verilens", pattern=r"^[A-Za-z0-9_.-]{1,64}$")
+    agent: str = Field(pattern=r"^[A-Za-z0-9_.-]{1,64}$")
+
+
+class EmbeddingResult(Contract):
+    request_id: str
+    gateway_request_id: str | None
+    requested_model: str
+    reported_model: str
+    project: str
+    agent: str
+    vectors: tuple[tuple[float, ...], ...] = Field(repr=False)
+    usage: Usage
+    cost_usd: float | None = None
+    latency_seconds: float
+
+
 class GatewayError(Exception):
     """Safe error metadata. Raw HTTP errors and bodies are deliberately omitted."""
 
@@ -61,6 +82,46 @@ class GatewayError(Exception):
         self.request_id = request_id
         self.retryable = retryable
         super().__init__(f"Gateway request failed ({code}), request_id={request_id}")
+
+
+def _parse_reported_cost(headers: httpx.Headers) -> float | None:
+    """Parse an explicit gateway-reported cost header; leave None if absent."""
+    raw = headers.get("x-litellm-response-cost")
+    if raw is None or not raw.strip():
+        return None
+    try:
+        cost = float(raw)
+    except ValueError:
+        return None
+    if not math.isfinite(cost) or cost < 0:
+        return None
+    return cost
+
+
+def _parse_remote_id(headers: httpx.Headers) -> str | None:
+    remote_id = headers.get("x-request-id")
+    if remote_id and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", remote_id):
+        return None
+    return remote_id
+
+
+def _parse_usage(raw_usage: object) -> Usage:
+    if raw_usage is None:
+        raw_usage = {}
+    if not isinstance(raw_usage, dict):
+        raise ValueError("Invalid usage")
+    return Usage.model_validate(
+        {key: raw_usage[key] for key in Usage.model_fields if key in raw_usage}
+    )
+
+
+def _status_to_error(status: int, request_id: str) -> GatewayError:
+    code = {
+        401: "authentication",
+        403: "authorization",
+        429: "rate_limit",
+    }.get(status, "server_error" if status >= 500 else "http_error")
+    return GatewayError(code, request_id, status in {408, 429} or status >= 500)
 
 
 class OpenAICompatibleGateway:
@@ -129,14 +190,7 @@ class OpenAICompatibleGateway:
                 ) as response:
                     status = response.status_code
                     if status != 200:
-                        code = {
-                            401: "authentication",
-                            403: "authorization",
-                            429: "rate_limit",
-                        }.get(status, "server_error" if status >= 500 else "http_error")
-                        raise GatewayError(
-                            code, request_id, status in {408, 429} or status >= 500
-                        )
+                        raise _status_to_error(status, request_id)
                     body = bytearray()
                     async for chunk in response.aiter_bytes():
                         body.extend(chunk)
@@ -156,26 +210,10 @@ class OpenAICompatibleGateway:
                         if output_schema
                         else None
                     )
-                    usage_raw = raw.get("usage")
-                    if usage_raw is None:
-                        usage_raw = {}
-                    if not isinstance(usage_raw, dict):
-                        raise ValueError("Invalid usage")
-                    usage = Usage.model_validate(
-                        {
-                            key: usage_raw[key]
-                            for key in Usage.model_fields
-                            if key in usage_raw
-                        }
-                    )
-                    remote_id = response.headers.get("x-request-id")
-                    if remote_id and not re.fullmatch(
-                        r"[A-Za-z0-9_.:-]{1,128}", remote_id
-                    ):
-                        remote_id = None
+                    usage = _parse_usage(raw.get("usage"))
                     result = GatewayResult(
                         request_id=request_id,
-                        gateway_request_id=remote_id,
+                        gateway_request_id=_parse_remote_id(response.headers),
                         requested_model=request.model,
                         reported_model=raw["model"],
                         project=request.project,
@@ -183,6 +221,7 @@ class OpenAICompatibleGateway:
                         text=content,
                         structured=structured,
                         usage=usage,
+                        cost_usd=_parse_reported_cost(response.headers),
                         latency_seconds=time.perf_counter() - start,
                     )
         except GatewayError as exc:
@@ -202,6 +241,93 @@ class OpenAICompatibleGateway:
             error = GatewayError("invalid_response", request_id)
         logger.info(
             "gateway_call",
+            extra={
+                "request_id": request_id,
+                "project": request.project,
+                "agent": request.agent,
+                "latency_seconds": time.perf_counter() - start,
+                "status": error.code if error else "success",
+            },
+        )
+        if error is not None:
+            raise GatewayError(error.code, request_id, error.retryable)
+        return result
+
+    async def embed(self, request: EmbeddingRequest) -> EmbeddingResult:
+        """Request embeddings strictly through the configured AI Gateway."""
+        request_id = str(uuid4())
+        payload = {"model": request.model, "input": list(request.inputs)}
+        start = time.perf_counter()
+        error: GatewayError | None = None
+        try:
+            async with asyncio.timeout(self.timeout_seconds):
+                async with self._client.stream(
+                    "POST",
+                    "embeddings",
+                    json=payload,
+                    headers={"X-Client-Request-Id": request_id},
+                ) as response:
+                    if response.status_code != 200:
+                        raise _status_to_error(response.status_code, request_id)
+                    body = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        body.extend(chunk)
+                        if len(body) > 2_000_000:
+                            raise GatewayError("response_too_large", request_id)
+                    raw = json.loads(body)
+                    data = raw["data"]
+                    if not isinstance(data, list) or len(data) != len(request.inputs):
+                        raise ValueError("Embedding count mismatch")
+                    sorted_items = sorted(data, key=lambda item: int(item["index"]))
+                    vectors: list[tuple[float, ...]] = []
+                    for expected_idx, item in enumerate(sorted_items):
+                        if int(item["index"]) != expected_idx:
+                            raise ValueError("Non-contiguous embedding index")
+                        vec = item["embedding"]
+                        if (
+                            not isinstance(vec, list)
+                            or not vec
+                            or not all(
+                                isinstance(v, (int, float))
+                                and not isinstance(v, bool)
+                                and math.isfinite(float(v))
+                                for v in vec
+                            )
+                        ):
+                            raise ValueError("Invalid embedding vector")
+                        vectors.append(tuple(float(v) for v in vec))
+                    reported_model = raw.get("model", request.model)
+                    if not isinstance(reported_model, str) or not reported_model:
+                        raise ValueError("Invalid reported model")
+                    result = EmbeddingResult(
+                        request_id=request_id,
+                        gateway_request_id=_parse_remote_id(response.headers),
+                        requested_model=request.model,
+                        reported_model=reported_model,
+                        project=request.project,
+                        agent=request.agent,
+                        vectors=tuple(vectors),
+                        usage=_parse_usage(raw.get("usage")),
+                        cost_usd=_parse_reported_cost(response.headers),
+                        latency_seconds=time.perf_counter() - start,
+                    )
+        except GatewayError as exc:
+            error = exc
+        except (TimeoutError, httpx.TimeoutException):
+            error = GatewayError("timeout", request_id, True)
+        except httpx.HTTPError:
+            error = GatewayError("transport", request_id, True)
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            IndexError,
+            AttributeError,
+            ValidationError,
+        ):
+            error = GatewayError("invalid_response", request_id)
+        logger.info(
+            "gateway_embed",
             extra={
                 "request_id": request_id,
                 "project": request.project,
