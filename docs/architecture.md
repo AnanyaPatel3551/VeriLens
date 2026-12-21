@@ -11,6 +11,20 @@ installation test runs Python from a temporary directory with the working
 directory and user packages excluded. That makes a missing installation
 visible even when tests start in the project root.
 
+## Configuration boundary
+
+`load_settings()` in `src/verilens/config.py` reads an optional UTF-8
+`.env` from the working directory and overlays the five known process
+variables. Use `load_settings(None)` for environment-only deployments.
+Tests can pass an explicit mapping via `environ=` to avoid real credentials.
+
+The loader returns immutable `Settings` or raises `ConfigurationError`.
+The CLI reports invalid field names only. Keys use Pydantic SecretStr and
+are excluded from representations and model dumps. Never log raw input,
+validation exceptions, or unwrapped keys. Future clients should unwrap only
+their own credentials when creating authenticated requests. URL validation
+does not establish endpoint trust, reachability, or authorization.
+
 ## Planned research workflow
 
 The first usable research interface will be a Python CLI. It will pass a

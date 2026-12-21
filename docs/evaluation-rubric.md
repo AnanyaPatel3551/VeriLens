@@ -23,7 +23,7 @@ test or trace for the criterion yet.
 | --- | --- | --- | --- |
 | A | `pyproject.toml`, `requirements-dev.txt`, `tests/test_initialization.py`, `scripts/run_tests.py`, `tests/test_runner.py`, `.github/workflows/ci.yml` | Dependency, formatting, lint, type and pytest checks passed locally and in [CI for f8fbba2](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50752194880). [Commands and results](acceptance/0.3.md) | None |
 | B | `evals/datasets/development.json`, `tests/test_evaluation_cases.py` | `python scripts/run_tests.py -v tests/test_evaluation_cases.py` passed seven input checks. No research questions scored | None |
-| C | `.gitignore`, `.env.example`, `tests/test_initialization.py` | `python scripts/run_tests.py -q tests/test_initialization.py` covers private paths and blank configuration | None |
+| C | `.gitignore`, `.env.example`, `src/verilens/config.py`, `tests/test_config.py` | `python scripts/run_tests.py -q tests/test_config.py` passed 22 local checks including redaction and recovery. [Acceptance](acceptance/1.1.md) pending | None |
 | D | `docs/architecture.md` | Design only. No execution evidence | None |
 
 ## Criteria
@@ -32,7 +32,7 @@ test or trace for the criterion yet.
 | --- | --- | ---: | --- | ---: | --- | --- | --- |
 | Reliability | Task success on golden dataset | 8 | IN_PROGRESS | 1 | B | At least 90% on 30+ human-reviewed cases in Langfuse. Two unlabelled drafts exist | Review origins and labels, expand toward 40 cases |
 | Reliability | Error handling, retries and fallbacks | 6 | NOT_STARTED | 1 | — | Live provider recovery without uncontrolled failure | Test bounded gateway retries and fallback |
-| Reliability | Guardrails and safety | 6 | IN_PROGRESS | 1 | C | Secret exclusions only. Need PII, injection and unsafe-action tests | Add synthetic redaction cases with configuration |
+| Reliability | Guardrails and safety | 6 | IN_PROGRESS | 1 | C | Configuration redaction tested locally. PII, injection and unsafe-action defenses remain open | Check future client errors and traces for credentials |
 | Reliability | Consistency and reproducibility | 5 | IN_PROGRESS | 2 | A, B | Pinned setup and draft version exist. Need stable verdicts on frozen evidence | Record prompt, model and snapshot versions |
 | Agent Architecture and Depth | Multi-agent design fit | 8 | NOT_STARTED | 1 | D | Need execution evidence for parallel search and corrective routing | Test graph fan-out, merge and termination |
 | Agent Architecture and Depth | Code quality and readiness | 7 | IN_PROGRESS | 3 | A | Static checks and hosted CI pass. Containerization and the release evaluation gate remain open | Extend CI as services and evaluation cases mature |

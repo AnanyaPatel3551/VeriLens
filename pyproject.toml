@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "Team Alpha's research and fact-checking pipeline"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
-dependencies = []
+dependencies = [
+    "pydantic==2.14.4",
+    "python-dotenv==1.2.4",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
