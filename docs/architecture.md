@@ -39,4 +39,10 @@ claims in the full ledger.
 
 Every future model and embedding request must use the AI Gateway. Langfuse
 will record research runs, agent spans, tool calls, and model generations.
-No gateway or tracing integration is configured in Feature 0.2.
+Feature 1.1 provides validated redacted settings (`src/verilens/config.py`),
+and Feature 1.2 adds a one-attempt OpenAI-compatible gateway adapter
+(`src/verilens/gateway.py`) with a local fixture probe
+(`src/verilens/gateway_smoke.py`). Live gateway routing, retries, fallbacks,
+and Langfuse tracing are next in Milestone A (using a zero-cost local LiteLLM
+Proxy + Ollama + self-hosted Langfuse stack, since no fellowship gateway is
+provided).

@@ -1,8 +1,10 @@
 # VeriLens
 
 Team Alpha is building a research and fact-checking pipeline for the AI FDE
-Fellowship. The current package checks configuration locally. Research agents,
-external integrations and the research CLI are planned for later phases.
+Fellowship. The current package validates configuration locally and provides a
+one-attempt OpenAI-compatible AI Gateway adapter with fixture checks. Live
+gateway routing, Langfuse tracing, research agents, and the research CLI are
+planned in the upcoming milestones.
 
 ## Set up with Git Bash on Windows
 
@@ -26,10 +28,10 @@ install. Reinstall after changing package metadata.
 
 The build uses an exact setuptools version for reproducibility. Pip needs
 access to the packages through a package index or local wheels. The package
-uses pinned Pydantic for validation and python-dotenv for local file parsing.
-Development tools are pinned separately so they can be omitted from an
-application install. Docker, Node.js and API keys are unnecessary for these
-checks.
+uses pinned Pydantic for validation, python-dotenv for local file parsing,
+and HTTPX for the OpenAI-compatible gateway adapter. Development tools are
+pinned separately so they can be omitted from an application install. Docker,
+Node.js and API keys are unnecessary for the offline checks.
 
 ## Verify the installation
 
@@ -71,6 +73,7 @@ reviewed against both the local suite and CI.
 - [Initialization acceptance](docs/acceptance/0.2.md)
 - [Engineering standards acceptance](docs/acceptance/0.3.md)
 - [Configuration acceptance](docs/acceptance/1.1.md)
+- [Gateway client contract and acceptance](docs/acceptance/1.2.md)
 
 See the [architecture notes](docs/architecture.md) for the package layout
 and the planned research workflow.

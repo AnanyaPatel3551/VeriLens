@@ -9,11 +9,17 @@ alone do not establish acceptance.
 | 0 | 0.1 Repository inspection | VERIFIED | Environment checked, local reference located and Git configuration confirmed during initialization |
 | 0 | 0.2 Project initialization | VERIFIED | [Acceptance](acceptance/0.2.md) and [published checkpoint](https://github.com/AnanyaPatel3551/VeriLens/commit/874cf9f8f129d7ea63013262d1eec833eda13686) |
 | 0 | 0.3 Engineering standards | VERIFIED | [Acceptance](acceptance/0.3.md) and [passing CI for f8fbba2](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50752194880) |
-| 1 | 1.1 Configuration management | IN_PROGRESS | [Local validation and redaction checks](acceptance/1.1.md) passed. Personal review pending |
+| 1 | 1.1 Configuration management | VERIFIED | [Personal acceptance](acceptance/1.1.md), 22 configuration tests, full regression, engineering checks and [passing CI Run #3](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50789508504) |
+| 1 | 1.2 Common AI Gateway client (offline) | TESTED | [Acceptance](acceptance/1.2.md), 21 gateway tests, 57 total + 13 subtests, PowerShell fixture checks passed. Live routing blocked pending Milestone A local LiteLLM + Ollama setup |
 
 ## Remaining milestones
 
-All later features remain NOT_STARTED. Add individual feature rows as each
+Feature 1.2 offline adapter checks are complete and awaiting commit approval.
+No fellowship gateway is provided, so Milestone A will configure a zero-cost
+local stack (LiteLLM Proxy + Ollama + self-hosted Langfuse). Features 1.3 and
+later remain NOT_STARTED.
+
+Features after 1.2 remain NOT_STARTED. Add individual feature rows as each
 phase opens. The [rubric tracker](evaluation-rubric.md) records required
 evidence throughout development.
 
