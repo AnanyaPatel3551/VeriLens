@@ -8,7 +8,7 @@ alone do not establish acceptance.
 | --- | --- | --- | --- |
 | 0 | 0.1 Repository inspection | VERIFIED | Environment checked, local reference located and Git configuration confirmed during initialization |
 | 0 | 0.2 Project initialization | VERIFIED | [Acceptance](acceptance/0.2.md) and [published checkpoint](https://github.com/AnanyaPatel3551/VeriLens/commit/874cf9f8f129d7ea63013262d1eec833eda13686) |
-| 0 | 0.3 Engineering standards | IN_PROGRESS | [Acceptance](acceptance/0.3.md) tracks local tests, static checking, hosted CI and manual review |
+| 0 | 0.3 Engineering standards | VERIFIED | [Acceptance](acceptance/0.3.md) and [passing CI for f8fbba2](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50752194880) |
 | 1 | 1.1 Configuration management | NOT_STARTED | Confirm gateway and Langfuse provisioning before choosing required variables |
 
 ## Remaining milestones

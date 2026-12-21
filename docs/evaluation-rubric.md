@@ -3,7 +3,9 @@
 Each rating is an engineering readiness estimate from 1 to 5. A rating of
 1 is the floor for missing evidence. It does not mean the judges awarded
 points. Compute each contribution as weight × rating / 5 and sum after each
-completed phase. Phase 0 is open. No phase score or success rate is claimed.
+completed phase. Phase 0 readiness is **23.8/100**. The rating floor accounts
+for 20 points. Reproducibility adds 1.0 and code readiness adds 2.8.
+This is a self-assessment. No research success rate has been measured.
 
 The project is capped at 60 without both working Langfuse tracing and gateway
 routing. Tie-breakers prioritize reliability, presentation, then UI.
@@ -19,7 +21,7 @@ test or trace for the criterion yet.
 
 | Code | Files | Command and result | Trace |
 | --- | --- | --- | --- |
-| A | `pyproject.toml`, `requirements-dev.txt`, `tests/test_initialization.py`, `scripts/run_tests.py`, `tests/test_runner.py`, `.github/workflows/ci.yml` | `python -m pip check`, `python -m ruff check --no-cache src tests scripts`, `python -m ruff format --check --no-cache src tests scripts`, `python scripts/run_tests.py -q` passed locally. [Open checks](acceptance/0.3.md) | None |
+| A | `pyproject.toml`, `requirements-dev.txt`, `tests/test_initialization.py`, `scripts/run_tests.py`, `tests/test_runner.py`, `.github/workflows/ci.yml` | Dependency, formatting, lint, type and pytest checks passed locally and in [CI for f8fbba2](https://github.com/AnanyaPatel3551/VeriLens/actions/runs/50752194880). [Commands and results](acceptance/0.3.md) | None |
 | B | `evals/datasets/development.json`, `tests/test_evaluation_cases.py` | `python scripts/run_tests.py -v tests/test_evaluation_cases.py` passed seven input checks. No research questions scored | None |
 | C | `.gitignore`, `.env.example`, `tests/test_initialization.py` | `python scripts/run_tests.py -q tests/test_initialization.py` covers private paths and blank configuration | None |
 | D | `docs/architecture.md` | Design only. No execution evidence | None |
@@ -33,7 +35,7 @@ test or trace for the criterion yet.
 | Reliability | Guardrails and safety | 6 | IN_PROGRESS | 1 | C | Secret exclusions only. Need PII, injection and unsafe-action tests | Add synthetic redaction cases with configuration |
 | Reliability | Consistency and reproducibility | 5 | IN_PROGRESS | 2 | A, B | Pinned setup and draft version exist. Need stable verdicts on frozen evidence | Record prompt, model and snapshot versions |
 | Agent Architecture and Depth | Multi-agent design fit | 8 | NOT_STARTED | 1 | D | Need execution evidence for parallel search and corrective routing | Test graph fan-out, merge and termination |
-| Agent Architecture and Depth | Code quality and readiness | 7 | IN_PROGRESS | 2 | A | Local tests and lint exist. Need static checks, hosted CI, containers and release gate | Verify type checker and first CI job |
+| Agent Architecture and Depth | Code quality and readiness | 7 | IN_PROGRESS | 3 | A | Static checks and hosted CI pass. Containerization and the release evaluation gate remain open | Extend CI as services and evaluation cases mature |
 | Agent Architecture and Depth | Tool and data integration | 5 | NOT_STARTED | 1 | — | Real search, extraction, storage, model and corpus required | Establish a live gateway smoke test |
 | Observability and Gateway | Langfuse tracing depth | 6 | NOT_STARTED | 1 | — | All agent, tool and model spans with usage, cost and latency | Verify a minimal live trace |
 | Observability and Gateway | Evaluation and scores | 4 | IN_PROGRESS | 1 | B | Need versioned human and judge results per release | Review draft cases before scoring |
