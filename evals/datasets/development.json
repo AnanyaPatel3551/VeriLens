@@ -1,0 +1,25 @@
+{
+  "version": "0.1-draft",
+  "split": "development",
+  "cases": [
+    {
+      "id": "units-001",
+      "question": "How many bytes are in one MiB and how does that compare with one MB?",
+      "criteria": "Give 1,048,576 bytes for MiB and 1,000,000 for MB. Cite definitions for both units. Fail if the binary and decimal prefixes are interchanged.",
+      "references": ["https://physics.nist.gov/cuu/Units/binary.html"],
+      "limitation": "Only one reference origin has been collected. Check a second independent origin before assigning support.",
+      "human_verdict": null
+    },
+    {
+      "id": "origin-001",
+      "question": "In Python 3.13, can tomllib itself write TOML files?",
+      "criteria": "Separate parsing from writing. Check the Python 3.13 scope. Fail if a separate writer is attributed to tomllib or the two Python project pages are counted as independent corroboration.",
+      "references": [
+        "https://docs.python.org/3.13/library/tomllib.html",
+        "https://peps.python.org/pep-0680/"
+      ],
+      "limitation": "The library manual and design proposal both come from the Python project. An independent source review is pending.",
+      "human_verdict": null
+    }
+  ]
+}

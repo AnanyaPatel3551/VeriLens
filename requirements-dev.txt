@@ -1,0 +1,11 @@
+# Development tools only. Install alongside the editable project.
+pytest==9.2.0
+ruff==0.16.9
+ty==1.5.0
+
+# pytest dependencies for Python 3.13
+colorama==0.4.6 ; sys_platform == "win32"
+iniconfig==2.3.0
+packaging==26.2
+pluggy==1.6.0
+pygments==2.20.0

@@ -35,6 +35,7 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+.pytest-run-*/
 .ruff_cache/
 .mypy_cache/
 .coverage
