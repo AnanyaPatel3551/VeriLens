@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fcfcfa;
+  --chrome: #f1f3f6;
+  --surface: #ffffff;
+  --rule: #d8dee7;
+  --ink: #111827;
+  --ink-muted: #4b5563;
+  --accent: #1d4ed8;
+  --supported: #0f6e4a;
+  --supported-bg: #e6f4ee;
+  --disputed: #9a5506;
+  --disputed-bg: #fdf2e1;
+  --unverified: #4b5563;
+  --unverified-bg: #eef0f4;
+}
+
+html,
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-mono-id {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.claim-supported {
+  text-decoration: underline;
+  text-decoration-style: solid;
+  text-decoration-color: var(--supported);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.claim-disputed {
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--disputed);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.claim-unverified {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--unverified);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.claim-active {
+  background-color: rgba(29, 78, 216, 0.08);
+  border-radius: 3px;
+}

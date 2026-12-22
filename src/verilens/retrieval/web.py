@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from collections.abc import Mapping
 from html.parser import HTMLParser
 from urllib.parse import quote, urlsplit
@@ -277,6 +278,29 @@ class WebRetriever:
                             "public_web_source_failed", extra={"source": source_name}
                         )
 
+        q_tokens = {
+            tok
+            for tok in re.findall(r"\w{2,}", query.lower())
+            if tok
+            not in {
+                "what",
+                "when",
+                "where",
+                "how",
+                "many",
+                "there",
+                "are",
+                "the",
+                "and",
+                "for",
+                "with",
+                "does",
+                "that",
+                "this",
+                "from",
+                "into",
+            }
+        }
         passages: list[EvidencePassage] = []
         seen_urls: set[str] = set()
         for item in raw_items:
@@ -288,10 +312,16 @@ class WebRetriever:
                 continue
             if canonical in seen_urls:
                 continue
-            seen_urls.add(canonical)
             content = item.get("content") or ""
             if not content.strip():
                 continue
+            # Filter out completely off-topic hits when query has meaningful keywords.
+            if q_tokens:
+                haystack = ((item.get("title") or "") + " " + content[:600]).lower()
+                hits = sum(1 for tok in q_tokens if tok in haystack)
+                if hits == 0:
+                    continue
+            seen_urls.add(canonical)
             snapshot, cleaned = self.snapshots.save(
                 origin_type="web",
                 title=item.get("title") or canonical,

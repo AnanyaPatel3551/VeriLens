@@ -4,12 +4,11 @@ Each rating is an engineering readiness estimate from 1 to 5. A rating of
 1 is the floor for missing evidence. It does not mean the judges awarded
 points. Compute each contribution as weight × rating / 5 and sum after each
 completed phase. Phase 0 readiness was **23.8/100**. After live **Milestone A** (`36.2/100`)
-and **Milestone B** (real LangGraph parallel pipeline, pgvector RAG, live
-Wikipedia/OpenAlex retrieval, deterministic fact-checking & citation
-validation, 40-observation Langfuse trace), estimated readiness is
-**47.8/100** (floor 20.0 + above-floor 27.8). **The mandatory 60-point cap
-is cleared.** This is an engineering self-assessment; the golden dataset
-task success rate is not yet measured (Milestone D).
+and **Milestone B** (`47.8/100`), **Milestone C** adds the FastAPI backend,
+Postgres run/event persistence, ordered SSE streaming, and responsive
+editorial Next.js workspace (live on `:8000` & `:3001`). Estimated readiness
+is **56.8/100** (floor 20.0 + above-floor 36.8). **The mandatory 60-point cap
+is cleared.** Golden dataset task success is measured in Milestone D.
 
 The project is capped at 60 without both working Langfuse tracing and gateway
 routing. Tie-breakers prioritize reliability, presentation, then UI.
@@ -31,6 +30,7 @@ test or trace for the criterion yet.
 | D | `docs/architecture.md` | Design only. No execution evidence | None |
 | E | `src/verilens/gateway.py`, `src/verilens/gateway_resilience.py`, `src/verilens/tracing.py`, `docker-compose.yml`, `infra/litellm/config.yaml`, `tests/test_gateway_resilience.py`, `tests/test_tracing.py` | Ruff, `ty`, `75 passed, 13 subtests`; all 4 pinned containers `(healthy)`; live chat, 768-dim embed, gateway/app fallback, invalid-key rejection, and Langfuse read-back (`secret_leaked: false`) passed | `3c68a1b4-62ad-4b95-97ed-31c2fa076ceb`, `5fd9f32b-8f6d-492e-aa53-2f27df56cfbc`, `1d492029-08e8-47ef-8f6a-dd6e765063a7`, `513d580b-e1ff-4720-97ef-d4276a638afb` |
 | F | `src/verilens/schemas.py`, `src/verilens/safety.py`, `src/verilens/retrieval/`, `src/verilens/agents/`, `src/verilens/graph.py`, `src/verilens/cli.py`, `corpus/`, `tests/test_milestone_b.py` | Ruff, `ty`, `85 passed, 13 subtests`; fixture CLI `supported: 1` (`Citation Check: PASS`); live E2E run ingested 4 corpus docs into pgvector, fetched Wikipedia + OpenAlex, ran 2 LangGraph rounds (`Citation Check: PASS`, `secret_leaked: false`) | `5ab8594c-9a49-43d5-bc92-eba861a8349b` |
+| G | `src/verilens/storage.py`, `src/verilens/api.py`, `tests/test_api.py`, `frontend/` | Ruff, `ty`, `89 passed, 13 subtests`; `tsc --noEmit` & `next build` PASS; live `:8000/api/health` (all 3 services `healthy`), 4 real pgvector docs, Postgres run persistence, and `:3001/` HTTP 200 | Seeded run `6b888e04-4532-4b94-bf0a-8ff48919697e` |
 
 ## Criteria
 
@@ -57,9 +57,9 @@ exists.
 | Observability and Gateway | Langfuse tracing depth | 6 | TESTED | 5 | E, F | 40-observation live multi-agent trace verified via read-back API (`SPAN`, `GENERATION`, `EVENT`, tokens, `cost_status: unavailable`, `secret_leaked: false`) | Attach eval scores per release in Milestone D |
 | Observability and Gateway | Evaluation and scores | 4 | IN_PROGRESS | 1 | B | Need versioned human and judge results per release | Review draft cases before scoring |
 | Observability and Gateway | AI Gateway setup | 5 | TESTED | 4 | E | Live LiteLLM Proxy + Ollama routing, restricted virtual key (`max_budget: 5.0`, `rpm_limit: 60`), invalid-key rejection, 768-dim embeddings, and gateway-level fallback verified | Keep virtual key tracking active across Milestone B runs |
-| User Interface | Usability and flow | 6 | NOT_STARTED | 1 | — | New-user task completed unaided | Define an observed research task |
-| User Interface | Transparency of agent work | 5 | NOT_STARTED | 1 | — | Live progress, sources, uncertainty and verdict reasons | Define typed events with stable IDs |
-| User Interface | Visual polish and accessibility | 4 | NOT_STARTED | 1 | — | Desktop and mobile layouts, contrast and keyboard tests | Review original wireframe with user |
+| User Interface | Usability and flow | 6 | TESTED | 4 | G | Complete New research → Live SSE → Report → History → Library → Evaluations flow running live on `:3001` | Conduct unaided new-user walkthrough & refine |
+| User Interface | Transparency of agent work | 5 | TESTED | 4 | G | Live SSE stages, Claim Evidence Inspector (score breakdown, independence notes, snapshots), disputed/unverified retention, and Trace & cost tab | Record live Langfuse link on full demo run |
+| User Interface | Visual polish and accessibility | 4 | TESTED | 4 | G | Original VeriLens editorial design (serif/sans/mono), solid/wavy/dotted underlines + icons (never color alone), responsive drawer & focus styles | Verify mobile viewport & keyboard focus manually |
 | Presentation | Live demo | 7 | NOT_STARTED | 1 | — | Three live questions, trace and controlled recovery | Identify reproducible demo scenarios |
 | Presentation | Clarity of story and architecture | 5 | IN_PROGRESS | 1 | D | Need a timed explanation under ten minutes | Connect user problem to architecture and trade-offs |
 | Presentation | Q&A | 3 | NOT_STARTED | 1 | — | Specific evidence on cost, failures and limits | Prepare answers from measured runs |

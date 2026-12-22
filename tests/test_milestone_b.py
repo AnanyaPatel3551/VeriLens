@@ -434,3 +434,29 @@ def test_citation_validator_catches_leaked_unverified_claim() -> None:
     assert ok is True and issues == ()
     # Ensure retriever contract is satisfied by InMemoryDocumentRetriever
     assert InMemoryDocumentRetriever([]) is not None
+
+
+def test_fallback_claim_extractor_skips_questions_headings_and_fragments() -> None:
+    from verilens.agents.fact_checker import _fallback_extract_claims
+
+    store = SnapshotStore(root_dir=None)
+    snap, content = store.save(
+        origin_type="web",
+        title="Sample",
+        url="https://example.org/sample",
+        canonical_url="https://example.org/sample",
+        publisher="example.org",
+        content=(
+            "# Heading Title\n"
+            "Publisher: test-pub\n"
+            "How many people have been bitten by dogs?\n"
+            "met before the incident (54.7%).\n"
+            "- One mebibyte (MiB) equals 1,048,576 bytes in IEC 80000-13.\n"
+        ),
+    )
+    passage = prepare_passages(snap, content)[0]
+    claims = _fallback_extract_claims([passage], max_claims=5)
+    assert len(claims) == 1
+    assert (
+        claims[0].text == "One mebibyte (MiB) equals 1,048,576 bytes in IEC 80000-13."
+    )

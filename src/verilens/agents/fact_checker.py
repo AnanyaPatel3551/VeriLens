@@ -348,20 +348,43 @@ def _select_relevant_passages(
     return ranked[:top_k]
 
 
+def _is_clean_factual_sentence(sent: str) -> bool:
+    """Reject questions, markdown headings, and mid-sentence fragments as claims."""
+    s = sent.strip()
+    if len(s) < 25 or len(s) > 280:
+        return False
+    if s.endswith("?"):
+        return False
+    if s.startswith(("#", "==", "|", ">")):
+        return False
+    if "Publisher:" in s or "BACKGROUND:" in s:
+        return False
+    if not s[0].isupper() and not s[0].isdigit():
+        return False
+    return True
+
+
 def _fallback_extract_claims(
     passages: list[EvidencePassage], max_claims: int
 ) -> list[AtomicClaim]:
     claims: list[AtomicClaim] = []
     seen: set[str] = set()
     for p in passages:
+        # Strip leading markdown headings and bullet markers before splitting sentences.
+        cleaned_lines = [
+            re.sub(r"^[-*•]\s+", "", line.strip())
+            for line in p.text.splitlines()
+            if line.strip() and not line.strip().startswith(("#", "==", "Publisher:"))
+        ]
+        body = " ".join(cleaned_lines)
         sentences = [
             s.strip()
-            for s in re.split(r"(?<=[.!?])\s+", p.text)
-            if len(s.strip()) >= 25
+            for s in re.split(r"(?<=[.!?])\s+", body)
+            if _is_clean_factual_sentence(s)
         ]
         for sent in sentences[:2]:
             norm = normalize_query(sent)
-            if norm in seen or len(sent) > 300:
+            if norm in seen:
                 continue
             seen.add(norm)
             claims.append(
@@ -429,7 +452,10 @@ async def extract_atomic_claims(
     claims: list[AtomicClaim] = []
     seen: set[str] = set()
     for raw in parsed.claims[: limits.max_claims]:
-        norm = normalize_query(raw.text)
+        cleaned_text = re.sub(r"^[-*•#\s]+", "", raw.text.strip()).strip()
+        if cleaned_text.endswith("?"):
+            continue
+        norm = normalize_query(cleaned_text)
         if not norm or norm in seen:
             continue
         seen.add(norm)
@@ -437,7 +463,7 @@ async def extract_atomic_claims(
         claims.append(
             AtomicClaim(
                 claim_id=stable_id("clm", norm),
-                text=raw.text.strip(),
+                text=cleaned_text,
                 qualifiers=raw.qualifiers.strip(),
                 source_passage_ids=filtered_pids,
             )

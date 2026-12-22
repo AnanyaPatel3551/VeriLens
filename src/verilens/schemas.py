@@ -37,7 +37,7 @@ class ResearchLimits(StrictContract):
     max_queries_per_side: int = Field(default=3, ge=1, le=8, strict=True)
     max_sources: int = Field(default=8, ge=1, le=25, strict=True)
     max_passages_per_source: int = Field(default=4, ge=1, le=12, strict=True)
-    max_claims: int = Field(default=8, ge=1, le=20, strict=True)
+    max_claims: int = Field(default=4, ge=1, le=20, strict=True)
     max_total_tokens: int = Field(default=25_000, ge=500, le=200_000, strict=True)
     max_requests: int = Field(default=25, ge=1, le=100, strict=True)
     max_cost_usd: float = Field(default=1.0, gt=0.0, le=25.0)

@@ -417,7 +417,7 @@ def build_research_graph(deps: PipelineDependencies):
                 ]
                 verdicts = [cv for cv in prior_verdicts if cv.verdict == "supported"]
 
-            for claim in claims:
+            for idx, claim in enumerate(claims, start=1):
                 if (
                     time.perf_counter() - deps.started_at
                 ) >= req.limits.max_wall_seconds:
@@ -436,6 +436,16 @@ def build_research_graph(deps: PipelineDependencies):
                 any_fallback = any_fallback or v_fb
                 requests_made += 1 if passages else 0
                 verdicts.append(cv)
+                await _emit(
+                    deps,
+                    "stage",
+                    stage=f"claim {idx}/{len(claims)}",
+                    status=cv.verdict,
+                    round=round_num,
+                    claim_text=cv.claim_text[:120],
+                    score=cv.confidence.score,
+                    origins=cv.independent_origin_count,
+                )
 
         if deps.tracer:
             async with deps.tracer.span(

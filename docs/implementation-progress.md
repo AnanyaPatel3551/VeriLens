@@ -15,14 +15,14 @@ alone do not establish acceptance.
 | 1 | 1.4 Langfuse tracing & redaction | VERIFIED | [Milestone A](acceptance/milestone-a.md): 4 live traces persisted in Langfuse v2 (`secret_leaked: false`), visually confirmed by user |
 | 1 | 1.5 Local zero-cost stack & live smoke | VERIFIED | All 4 pinned Docker containers `(healthy)`; live chat, 768-dim embed, gateway/app fallback, invalid-key rejection, and Langfuse UI screenshot confirmed |
 
-| 2–7 | Milestone B — Multi-agent research pipeline | TESTED | [Milestone B](acceptance/milestone-b.md): typed schemas, SSRF safety, swappable `Retriever`, snapshots, Wikipedia/OpenAlex web search, Postgres+pgvector RAG (4-doc `corpus/`), Planner, Fact-Checker, Synthesizer, LangGraph parallel orchestration + bounded re-search, E2E CLI. `85 passed, 13 subtests`; live 40-observation Langfuse trace `5ab8594c-9a49-43d5-bc92-eba861a8349b` (`secret_leaked: false`). Awaiting user acceptance & commit approval |
+| 2–7 | Milestone B — Multi-agent research pipeline | VERIFIED | [Milestone B](acceptance/milestone-b.md): committed & pushed at `371f5c0`; 40-observation live Langfuse trace verified |
+| 8–9 | Milestone C — FastAPI backend, Postgres persistence, ordered SSE & Next.js workspace | TESTED | [Milestone C](acceptance/milestone-c.md): Ruff, `ty`, `89 passed, 13 subtests`, `tsc --noEmit`, `next build` green; both servers running live (`:8000`, `:3001`). Awaiting user visual & functional acceptance |
 
 ## Remaining milestones
 
-Next after Milestone B approval: **Milestone C (FastAPI backend, persistence,
-SSE streaming, responsive editorial Next.js workspace)** and **Milestone D
-(30+ golden dataset cases, eval runner, LLM judge, Langfuse scores, security
-hardening, Docker Compose app deployment & 3 live demos)**.
+Next after Milestone C approval: **Milestone D (30+ human-reviewed golden
+cases, reproducible eval runner, LLM judge, Langfuse scores, adversarial
+security/injection suite, full Docker Compose, and 3 live demos)**.
 
 | Phase | Feature range | Goal |
 | --- | --- | --- |
