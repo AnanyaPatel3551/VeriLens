@@ -529,6 +529,25 @@ def build_research_graph(deps: PipelineDependencies):
                     )
                 )
 
+        if deps.tracer is not None:
+            deps.tracer.record_event(
+                name="research_recovery_round",
+                metadata={
+                    "round": next_round,
+                    "unresolved_claims": [
+                        {
+                            "claim_id": cv.claim_id,
+                            "verdict": cv.verdict,
+                            "missing_evidence": cv.missing_evidence,
+                            "follow_up_query": cv.follow_up_query,
+                        }
+                        for cv in (state.get("claim_verdicts") or [])
+                        if cv.verdict != "supported"
+                    ],
+                    "web_queries": [q.text for q in web_followups],
+                    "document_queries": [q.text for q in doc_followups],
+                },
+            )
         await _emit(
             deps,
             "stage",

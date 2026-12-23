@@ -158,6 +158,7 @@ class ClaimVerdict(StrictContract):
     independence_notes: str
     verdict_reason: str
     verification_round: int = Field(default=1, ge=1, strict=True)
+    missing_evidence: str = ""
     follow_up_query: str | None = None
 
 

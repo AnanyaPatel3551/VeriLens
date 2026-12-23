@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
+import time
 from collections.abc import Mapping
 from html.parser import HTMLParser
 from urllib.parse import quote, urlsplit
@@ -187,11 +189,89 @@ def _reconstruct_openalex_abstract(
     return " ".join(words[k] for k in sorted(words))
 
 
+_RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
+
+
+class _ProviderRateLimiter:
+    """Async per-provider minimum-interval limiter preventing burst 429s."""
+
+    def __init__(self, min_interval_seconds: float = 0.35) -> None:
+        self.min_interval = min_interval_seconds
+        self._locks: dict[str, asyncio.Lock] = {}
+        self._last_ts: dict[str, float] = {}
+
+    async def wait(self, provider: str) -> None:
+        if self.min_interval <= 0:
+            return
+        lock = self._locks.setdefault(provider, asyncio.Lock())
+        async with lock:
+            now = time.monotonic()
+            last = self._last_ts.get(provider, 0.0)
+            wait_for = self.min_interval - (now - last)
+            if wait_for > 0:
+                await asyncio.sleep(wait_for)
+            self._last_ts[provider] = time.monotonic()
+
+
+class _SearchTTLCache:
+    """Bounded in-memory cache for genuine HTTP 200 search responses only."""
+
+    def __init__(self, *, ttl_seconds: float = 300.0, max_entries: int = 128) -> None:
+        self.ttl_seconds = ttl_seconds
+        self.max_entries = max_entries
+        self._store: dict[
+            tuple[str, str, int], tuple[float, list[dict[str, str | None]]]
+        ] = {}
+
+    def get(
+        self, provider: str, query: str, top_k: int
+    ) -> list[dict[str, str | None]] | None:
+        key = (provider, re.sub(r"\s+", " ", query.strip().lower()), top_k)
+        entry = self._store.get(key)
+        if entry is None:
+            return None
+        expires_at, items = entry
+        if time.monotonic() >= expires_at:
+            self._store.pop(key, None)
+            return None
+        return [dict(item) for item in items]
+
+    def set(
+        self,
+        provider: str,
+        query: str,
+        top_k: int,
+        items: list[dict[str, str | None]],
+    ) -> None:
+        if len(self._store) >= self.max_entries:
+            oldest = next(iter(self._store))
+            self._store.pop(oldest, None)
+        key = (provider, re.sub(r"\s+", " ", query.strip().lower()), top_k)
+        self._store[key] = (
+            time.monotonic() + self.ttl_seconds,
+            [dict(item) for item in items],
+        )
+
+
+def _retry_delay_seconds(exc: Exception, attempt: int, base_delay: float) -> float:
+    if isinstance(exc, httpx.HTTPStatusError):
+        raw_after = exc.response.headers.get("Retry-After")
+        if raw_after:
+            try:
+                parsed = float(raw_after.strip())
+                if 0 < parsed <= 5.0:
+                    return parsed
+            except ValueError:
+                pass
+    return min(4.0, base_delay * (2**attempt))
+
+
 class WebRetriever:
     """Real web retriever implementing the shared Retriever protocol.
 
     Uses Tavily when TAVILY_API_KEY is supplied, otherwise queries free,
-    key-less Wikipedia MediaWiki and OpenAlex APIs ($0 cost).
+    key-less Wikipedia MediaWiki and OpenAlex APIs ($0 cost) with
+    per-provider rate limiting, bounded backoff, and safe TTL caching.
     """
 
     def __init__(
@@ -204,6 +284,10 @@ class WebRetriever:
         max_passages_per_source: int = 3,
         resolve_dns: bool = False,
         transport: httpx.AsyncBaseTransport | None = None,
+        min_request_interval: float = 0.35,
+        retry_attempts: int = 2,
+        retry_base_delay: float = 0.4,
+        cache_ttl_seconds: float = 300.0,
     ) -> None:
         self.snapshots = snapshot_store or SnapshotStore()
         self.tracer = tracer
@@ -216,7 +300,17 @@ class WebRetriever:
         self.max_passages_per_source = max_passages_per_source
         self.resolve_dns = resolve_dns
         self._transport = transport
+        self._rate_limiter = _ProviderRateLimiter(
+            0.0 if transport is not None else min_request_interval
+        )
+        self._retry_attempts = max(1, retry_attempts)
+        self._retry_base_delay = retry_base_delay
+        self._cache = _SearchTTLCache(ttl_seconds=cache_ttl_seconds)
+        self._cooldown_until: dict[str, float] = {}
         self.last_sources: list[SourceSnapshot] = []
+        self.last_errors: list[str] = []
+        self.cache_hits = 0
+        self.cooldown_skips = 0
 
     async def _search_tavily(
         self, client: httpx.AsyncClient, query: str, top_k: int
@@ -359,6 +453,41 @@ class WebRetriever:
             )
         return items
 
+    async def _search_crossref(
+        self, client: httpx.AsyncClient, query: str, top_k: int
+    ) -> list[dict[str, str | None]]:
+        """Free, keyless scholarly fallback invoked only when OpenAlex is unavailable."""
+        resp = await client.get(
+            "https://api.crossref.org/works",
+            params={"query": query, "rows": min(top_k, 4)},
+        )
+        resp.raise_for_status()
+        items_raw = resp.json().get("message", {}).get("items", [])
+        items: list[dict[str, str | None]] = []
+        for work in items_raw[:top_k]:
+            titles = work.get("title") or []
+            title = str(titles[0]).strip() if titles else ""
+            raw_abstract = str(work.get("abstract") or "").strip()
+            abstract = re.sub(r"<[^>]+>", " ", raw_abstract)
+            abstract = re.sub(r"\s+", " ", abstract).strip()
+            doi = str(work.get("DOI") or "").strip() or None
+            url = str(work.get("URL") or (f"https://doi.org/{doi}" if doi else ""))
+            if not url or not title:
+                continue
+            content = f"{title}\n\n{abstract}" if abstract else title
+            publisher = str(work.get("publisher") or _publisher_from_url(url))
+            items.append(
+                {
+                    "title": title,
+                    "url": url,
+                    "publisher": publisher,
+                    "content": content,
+                    "author": None,
+                    "doi": doi,
+                }
+            )
+        return items
+
     async def retrieve(
         self,
         query: str,
@@ -416,26 +545,108 @@ class WebRetriever:
             client: httpx.AsyncClient, q: str
         ) -> list[dict[str, str | None]]:
             found: list[dict[str, str | None]] = []
-            if self.tavily_api_key:
-                try:
-                    found.extend(await self._search_tavily(client, q, top_k))
-                except httpx.HTTPError:
-                    logger.warning("tavily_search_failed")
-            else:
-                for source_name, fetcher in (
-                    ("wikipedia", self._search_wikipedia),
-                    ("openalex", self._search_openalex),
-                ):
+            providers = (
+                (("tavily", self._search_tavily, top_k),)
+                if self.tavily_api_key
+                else (
+                    ("wikipedia", self._search_wikipedia, max(1, (top_k + 1) // 2)),
+                    ("openalex", self._search_openalex, max(1, (top_k + 1) // 2)),
+                )
+            )
+            openalex_failed = False
+            for source_name, fetcher, sub_k in providers:
+                if time.monotonic() < self._cooldown_until.get(source_name, 0.0):
+                    self.cooldown_skips += 1
+                    if source_name == "openalex":
+                        openalex_failed = True
+                    continue
+                cached = self._cache.get(source_name, q, sub_k)
+                if cached is not None:
+                    self.cache_hits += 1
+                    found.extend(cached)
+                    continue
+                last_exc: Exception | None = None
+                for attempt in range(self._retry_attempts):
                     try:
-                        sub_k = max(1, (top_k + 1) // 2)
-                        found.extend(await fetcher(client, q, sub_k))
+                        await self._rate_limiter.wait(source_name)
+                        res = await fetcher(client, q, sub_k)
+                        self._cache.set(source_name, q, sub_k, res)
+                        found.extend(res)
+                        last_exc = None
+                        break
+                    except httpx.HTTPStatusError as exc:
+                        last_exc = exc
+                        status = exc.response.status_code
+                        if status == 429:
+                            raw_after = exc.response.headers.get("Retry-After", "")
+                            try:
+                                cooldown = min(60.0, max(5.0, float(raw_after.strip())))
+                            except ValueError:
+                                cooldown = 15.0
+                            self._cooldown_until[source_name] = (
+                                time.monotonic() + cooldown
+                            )
+                            break
+                        if (
+                            status in _RETRYABLE_STATUS_CODES
+                            and attempt + 1 < self._retry_attempts
+                        ):
+                            delay = _retry_delay_seconds(
+                                exc, attempt, self._retry_base_delay
+                            )
+                            await asyncio.sleep(delay)
+                            continue
+                        break
+                    except (httpx.TimeoutException, httpx.ConnectError) as exc:
+                        last_exc = exc
+                        if attempt + 1 < self._retry_attempts:
+                            await asyncio.sleep(
+                                _retry_delay_seconds(
+                                    exc, attempt, self._retry_base_delay
+                                )
+                            )
+                            continue
+                        break
+                    except (httpx.HTTPError, ValueError) as exc:
+                        last_exc = exc
+                        break
+                if last_exc is not None:
+                    if source_name == "openalex":
+                        openalex_failed = True
+                    code = (
+                        f"http_{last_exc.response.status_code}"
+                        if isinstance(last_exc, httpx.HTTPStatusError)
+                        else type(last_exc).__name__
+                    )
+                    err_label = f"{source_name}:{code}"
+                    self.last_errors.append(err_label)
+                    logger.warning(
+                        "public_web_source_failed",
+                        extra={"source": source_name, "error": code},
+                    )
+            if (
+                not self.tavily_api_key
+                and openalex_failed
+                and time.monotonic() >= self._cooldown_until.get("crossref", 0.0)
+            ):
+                cr_k = max(1, (top_k + 1) // 2)
+                cr_cached = self._cache.get("crossref", q, cr_k)
+                if cr_cached is not None:
+                    self.cache_hits += 1
+                    found.extend(cr_cached)
+                else:
+                    try:
+                        await self._rate_limiter.wait("crossref")
+                        cr_items = await self._search_crossref(client, q, cr_k)
+                        self._cache.set("crossref", q, cr_k, cr_items)
+                        found.extend(cr_items)
                     except (httpx.HTTPError, ValueError):
-                        logger.warning(
-                            "public_web_source_failed", extra={"source": source_name}
-                        )
+                        self._cooldown_until["crossref"] = time.monotonic() + 15.0
             return found
 
+        self.last_errors = []
         reformulated_query: str | None = None
+        seen_search_queries: set[str] = set()
         async with httpx.AsyncClient(
             timeout=self.timeout_seconds,
             follow_redirects=False,
@@ -443,35 +654,35 @@ class WebRetriever:
             headers=headers,
             transport=self._transport,
         ) as client:
+            seen_search_queries.add(re.sub(r"\s+", " ", query.strip().lower()))
             raw_items = await _run_search(client, query)
             q_tokens = _extract_tokens(query)
             filtered_items = _filter_items(raw_items, q_tokens)
 
-            # Bounded single-retry query reformulation when a verbose query yields 0 hits.
+            # Bounded 2-step query reformulation with deduplication when 0 hits match.
             if not filtered_items:
-                candidate_short = shorten_query(query, max_terms=4)
-                if candidate_short and candidate_short.lower() != query.strip().lower():
-                    reformulated_query = candidate_short
-                    retry_items = await _run_search(client, candidate_short)
-                    retry_tokens = _extract_tokens(candidate_short)
-                    filtered_items = _filter_items(retry_items, retry_tokens)
-                    if not filtered_items and len(candidate_short.split()) > 2:
-                        shorter = shorten_query(query, max_terms=2)
-                        if shorter and shorter.lower() != candidate_short.lower():
-                            reformulated_query = shorter
-                            retry_items = await _run_search(client, shorter)
-                            filtered_items = _filter_items(
-                                retry_items, _extract_tokens(shorter)
-                            )
-                    if self.tracer is not None:
-                        self.tracer.record_event(
-                            name="web_query_reformulated",
-                            metadata={
-                                "original_query": query,
-                                "reformulated_query": reformulated_query,
-                                "recovered_hits": len(filtered_items),
-                            },
-                        )
+                for term_cap in (4, 2):
+                    candidate = shorten_query(query, max_terms=term_cap)
+                    norm_cand = re.sub(r"\s+", " ", candidate.strip().lower())
+                    if not norm_cand or norm_cand in seen_search_queries:
+                        continue
+                    seen_search_queries.add(norm_cand)
+                    reformulated_query = candidate
+                    retry_items = await _run_search(client, candidate)
+                    filtered_items = _filter_items(
+                        retry_items, _extract_tokens(candidate)
+                    )
+                    if filtered_items:
+                        break
+                if reformulated_query is not None and self.tracer is not None:
+                    self.tracer.record_event(
+                        name="web_query_reformulated",
+                        metadata={
+                            "original_query": query,
+                            "reformulated_query": reformulated_query,
+                            "recovered_hits": len(filtered_items),
+                        },
+                    )
 
         passages: list[EvidencePassage] = []
         seen_urls: set[str] = set()

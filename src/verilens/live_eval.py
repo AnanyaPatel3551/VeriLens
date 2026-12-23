@@ -329,6 +329,7 @@ async def run_live_suite(
                 continue
 
     records: list[dict[str, Any]] = []
+    shared_web_ret = WebRetriever()
     async with (
         OpenAICompatibleGateway(settings, timeout_seconds=120) as raw_gw,
         LangfuseHttpSink(settings) as sink,
@@ -367,7 +368,8 @@ async def run_live_suite(
             doc_store = PgVectorDocumentStore(
                 _postgres_dsn(), resilient, embed_model=embed_model, tracer=tracer
             )
-            web_ret = WebRetriever(tracer=tracer)
+            shared_web_ret.tracer = tracer
+            web_ret = shared_web_ret
             deps = PipelineDependencies(
                 gateway=resilient,
                 web_retriever=web_ret,
