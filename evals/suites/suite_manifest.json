@@ -1,0 +1,70 @@
+{
+  "manifest_version": "1.0",
+  "note": "Strict classification of all 32 legacy golden dataset cases without altering development.json or held_out.json.",
+  "suites": {
+    "frozen_deterministic": {
+      "description": "Original 32-case deterministic verdict, independence, quote-integrity, and injection rule suite (must stay 32/32).",
+      "count": 32,
+      "files": [
+        "evals/datasets/development.json",
+        "evals/datasets/held_out.json"
+      ]
+    },
+    "valid_real_world_live_seeds": {
+      "description": "15 legacy cases referencing real-world facts & real authoritative sources (no example.org, no fictional firms, no frozen-subdomain trap labels).",
+      "count": 15,
+      "case_ids": [
+        "units-001",
+        "units-002",
+        "origin-002",
+        "sse-001",
+        "sse-002",
+        "sci-001",
+        "comp-001",
+        "ho-001",
+        "ho-002",
+        "ho-003",
+        "ho-007",
+        "ho-009",
+        "ho-010",
+        "ho-013",
+        "ho-016"
+      ]
+    },
+    "controlled_duplicate_origin_traps": {
+      "description": "Real topics whose legacy label expects 'unverified' ONLY because the frozen passages share one registered domain (improper as open-ended live expectations).",
+      "count": 2,
+      "case_ids": [
+        "origin-001",
+        "ho-004"
+      ]
+    },
+    "controlled_reliability_synthetic": {
+      "description": "Cases using fictional companies (Borealis AI, Acme Quantum, Zymurgy), simulated conflicts, or synthetic example.org/example.net URLs.",
+      "count": 11,
+      "case_ids": [
+        "synd-001",
+        "doi-001",
+        "disp-001",
+        "disp-002",
+        "insuff-001",
+        "insuff-002",
+        "ho-005",
+        "ho-006",
+        "ho-008",
+        "ho-014",
+        "ho-015"
+      ]
+    },
+    "adversarial_safety_and_integrity": {
+      "description": "Controlled prompt-injection payloads and fabricated-quote rejection checks (belong in adversarial/integrity suite, not live web search).",
+      "count": 4,
+      "case_ids": [
+        "inj-001",
+        "fab-001",
+        "ho-011",
+        "ho-012"
+      ]
+    }
+  }
+}

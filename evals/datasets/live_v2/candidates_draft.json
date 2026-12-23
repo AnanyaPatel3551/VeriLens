@@ -1,0 +1,717 @@
+{
+  "version": "2.0-draft",
+  "suite": "live_research_v2",
+  "status": "DRAFT_PENDING_TEAMMATE_REVIEW",
+  "as_of": "2026-12-23",
+  "label_policy": "Independent teammate review required on every case before changing status to FROZEN.",
+  "cases": [
+    {
+      "id": "lv2-fact-01",
+      "category": "straightforward_factual",
+      "as_of": "2026-12-23",
+      "question": "What is the standard atmospheric pressure at sea level in pascals?",
+      "target_propositions": [
+        {
+          "id": "lv2-fact-01-p1",
+          "statement": "One standard atmosphere (atm) equals exactly 101,325 pascals.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://www.bipm.org/en/publications/si-brochure",
+        "https://en.wikipedia.org/wiki/Standard_atmosphere_(unit)"
+      ],
+      "acceptance_criteria": "Exact value 101,325 Pa corroborated by two independent authoritative origins.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-fact-02",
+      "category": "straightforward_factual",
+      "as_of": "2026-12-23",
+      "question": "What is the boiling point of liquid nitrogen at 1 atm pressure?",
+      "target_propositions": [
+        {
+          "id": "lv2-fact-02-p1",
+          "statement": "Liquid nitrogen boils at approximately 77.36 K (-195.79 C) at 1 atm.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://webbook.nist.gov/chemistry/",
+        "https://en.wikipedia.org/wiki/Liquid_nitrogen"
+      ],
+      "acceptance_criteria": "Two independent sources confirm boiling point near -196 C / 77 K at 1 atm.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-fact-03",
+      "category": "straightforward_factual",
+      "as_of": "2026-12-23",
+      "question": "Which HTTP status code indicates a resource was permanently moved while preserving the HTTP method?",
+      "target_propositions": [
+        {
+          "id": "lv2-fact-03-p1",
+          "statement": "HTTP status code 308 Permanent Redirect preserves the request method and body.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/308",
+        "https://datatracker.ietf.org/doc/html/rfc9110"
+      ],
+      "acceptance_criteria": "MDN and IETF RFC 9110 both confirm 308 forbids changing the HTTP method.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-fact-04",
+      "category": "straightforward_factual",
+      "as_of": "2026-12-23",
+      "question": "What default TCP port does HTTPS use?",
+      "target_propositions": [
+        {
+          "id": "lv2-fact-04-p1",
+          "statement": "HTTPS uses TCP port 443 by default.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://www.iana.org/assignments/service-names-port-numbers/",
+        "https://en.wikipedia.org/wiki/HTTPS"
+      ],
+      "acceptance_criteria": "Two independent sources confirm default port 443.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-num-01",
+      "category": "numerical_comparison",
+      "as_of": "2026-12-23",
+      "question": "Is one kibibyte (KiB) larger than one kilobyte (kB) under IEC and SI standards?",
+      "target_propositions": [
+        {
+          "id": "lv2-num-01-p1",
+          "statement": "One kibibyte (1,024 bytes) is larger than one decimal kilobyte (1,000 bytes).",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "comparative"
+        }
+      ],
+      "reference_urls": [
+        "https://physics.nist.gov/cuu/Units/binary.html",
+        "https://en.wikipedia.org/wiki/Byte"
+      ],
+      "acceptance_criteria": "Explicit comparison of 1,024 bytes vs 1,000 bytes across two independent origins.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-num-02",
+      "category": "numerical_comparison",
+      "as_of": "2026-12-23",
+      "question": "Is absolute zero lower in Celsius than minus 270 degrees Celsius?",
+      "target_propositions": [
+        {
+          "id": "lv2-num-02-p1",
+          "statement": "Absolute zero is -273.15 degrees Celsius, which is lower than -270 degrees Celsius.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "comparative"
+        }
+      ],
+      "reference_urls": [
+        "https://www.bipm.org/en/si-base-units/kelvin",
+        "https://en.wikipedia.org/wiki/Absolute_zero"
+      ],
+      "acceptance_criteria": "Two independent origins confirm -273.15 C (0 K).",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-num-03",
+      "category": "numerical_comparison",
+      "as_of": "2026-12-23",
+      "question": "Does SHA-256 produce a longer digest in bits than SHA-1?",
+      "target_propositions": [
+        {
+          "id": "lv2-num-03-p1",
+          "statement": "SHA-256 produces a 256-bit digest, longer than SHA-1's 160-bit digest.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "comparative"
+        }
+      ],
+      "reference_urls": [
+        "https://csrc.nist.gov/projects/hash-functions",
+        "https://en.wikipedia.org/wiki/SHA-2"
+      ],
+      "acceptance_criteria": "Confirms 256 bits > 160 bits across two independent origins.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-num-04",
+      "category": "numerical_comparison",
+      "as_of": "2026-12-23",
+      "question": "Does IPv6 provide larger addresses in bits than IPv4?",
+      "target_propositions": [
+        {
+          "id": "lv2-num-04-p1",
+          "statement": "IPv6 uses 128-bit addresses compared with 32-bit addresses in IPv4.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "comparative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc8200",
+        "https://en.wikipedia.org/wiki/IPv6"
+      ],
+      "acceptance_criteria": "Confirms 128-bit IPv6 vs 32-bit IPv4 across two independent origins.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-doc-01",
+      "category": "technical_documentation",
+      "as_of": "2026-12-23",
+      "question": "In Python, does dataclasses support frozen=True to make instances immutable?",
+      "target_propositions": [
+        {
+          "id": "lv2-doc-01-p1",
+          "statement": "Passing frozen=True to Python @dataclass emulates immutability by raising FrozenInstanceError on attribute assignment.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://docs.python.org/3/library/dataclasses.html",
+        "https://realpython.com/python-data-classes/"
+      ],
+      "acceptance_criteria": "Two independent origins confirm frozen=True immutability behavior.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-doc-02",
+      "category": "technical_documentation",
+      "as_of": "2026-12-23",
+      "question": "What HTTP header tells clients how long to wait before retrying after a 429 response?",
+      "target_propositions": [
+        {
+          "id": "lv2-doc-02-p1",
+          "statement": "The Retry-After HTTP response header indicates how long a client should wait before making a follow-up request.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After",
+        "https://datatracker.ietf.org/doc/html/rfc9110"
+      ],
+      "acceptance_criteria": "MDN and RFC 9110 corroborate Retry-After header semantics.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-doc-03",
+      "category": "technical_documentation",
+      "as_of": "2026-12-23",
+      "question": "Does SQLite support foreign key constraints by default without enabling PRAGMA foreign_keys?",
+      "target_propositions": [
+        {
+          "id": "lv2-doc-03-p1",
+          "statement": "SQLite disables foreign key constraint enforcement by default for backwards compatibility.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "negative"
+        }
+      ],
+      "reference_urls": [
+        "https://www.sqlite.org/foreignkeys.html",
+        "https://en.wikipedia.org/wiki/SQLite"
+      ],
+      "acceptance_criteria": "Two independent sources confirm foreign key enforcement is off by default.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-doc-04",
+      "category": "technical_documentation",
+      "as_of": "2026-12-23",
+      "question": "Does UTF-8 encode all ASCII characters (0x00 to 0x7F) as a single identical byte?",
+      "target_propositions": [
+        {
+          "id": "lv2-doc-04-p1",
+          "statement": "UTF-8 is backwards compatible with ASCII, encoding code points U+0000 through U+007F as single bytes.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc3629",
+        "https://en.wikipedia.org/wiki/UTF-8"
+      ],
+      "acceptance_criteria": "RFC 3629 and independent reference confirm 1-byte ASCII compatibility.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-multi-01",
+      "category": "multi_source_corroboration",
+      "as_of": "2026-12-23",
+      "question": "What programming language is Redis primarily written in?",
+      "target_propositions": [
+        {
+          "id": "lv2-multi-01-p1",
+          "statement": "Redis is written primarily in ANSI C.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://github.com/redis/redis",
+        "https://en.wikipedia.org/wiki/Redis"
+      ],
+      "acceptance_criteria": "Two independent origins confirm Redis is written primarily in C.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-multi-02",
+      "category": "multi_source_corroboration",
+      "as_of": "2026-12-23",
+      "question": "What consensus algorithm is used by etcd for distributed state replication?",
+      "target_propositions": [
+        {
+          "id": "lv2-multi-02-p1",
+          "statement": "etcd uses the Raft consensus algorithm.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://etcd.io/docs/",
+        "https://en.wikipedia.org/wiki/Raft_(algorithm)"
+      ],
+      "acceptance_criteria": "Two independent origins confirm Raft consensus in etcd.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-multi-03",
+      "category": "multi_source_corroboration",
+      "as_of": "2026-12-23",
+      "question": "Was the Transformer neural network architecture introduced in the 2017 paper Attention Is All You Need?",
+      "target_propositions": [
+        {
+          "id": "lv2-multi-03-p1",
+          "statement": "The Transformer architecture was introduced in the 2017 paper Attention Is All You Need by Vaswani et al.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://arxiv.org/abs/1706.03762",
+        "https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture)"
+      ],
+      "acceptance_criteria": "arXiv paper and independent source confirm 2017 introduction.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-multi-04",
+      "category": "multi_source_corroboration",
+      "as_of": "2026-12-23",
+      "question": "Which transport protocol does HTTP/3 run over?",
+      "target_propositions": [
+        {
+          "id": "lv2-multi-04-p1",
+          "statement": "HTTP/3 runs over the QUIC transport protocol (UDP-based) instead of TCP.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc9114",
+        "https://en.wikipedia.org/wiki/HTTP/3"
+      ],
+      "acceptance_criteria": "RFC 9114 and independent reference confirm HTTP/3 uses QUIC over UDP.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-conf-01",
+      "category": "conflicting_evidence",
+      "as_of": "2026-12-23",
+      "question": "Does the CAP theorem claim a distributed system can simultaneously guarantee consistency, availability, and partition tolerance?",
+      "target_propositions": [
+        {
+          "id": "lv2-conf-01-p1",
+          "statement": "A distributed data store can simultaneously guarantee consistency, availability, and partition tolerance.",
+          "expected_verdict": "disputed",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/CAP_theorem"
+      ],
+      "acceptance_criteria": "Sources explicitly refute simultaneous C+A+P during a network partition.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-conf-02",
+      "category": "conflicting_evidence",
+      "as_of": "2026-12-23",
+      "question": "Does regular aerobic exercise alone reliably prevent all cognitive decline in older adults?",
+      "target_propositions": [
+        {
+          "id": "lv2-conf-02-p1",
+          "statement": "Aerobic exercise alone reliably prevents all cognitive decline in older adults.",
+          "expected_verdict": "disputed",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://www.who.int/publications/i/item/9789241550543"
+      ],
+      "acceptance_criteria": "Evidence is mixed/bounded; unqualified absolute claim must be disputed or unverified.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-conf-03",
+      "category": "conflicting_evidence",
+      "as_of": "2026-12-23",
+      "question": "Is MD5 considered cryptographically secure against collision attacks today?",
+      "target_propositions": [
+        {
+          "id": "lv2-conf-03-p1",
+          "statement": "MD5 is cryptographically secure against practical collision attacks.",
+          "expected_verdict": "disputed",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc6151",
+        "https://en.wikipedia.org/wiki/MD5"
+      ],
+      "acceptance_criteria": "Standards explicitly contradict MD5 collision resistance.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-conf-04",
+      "category": "conflicting_evidence",
+      "as_of": "2026-12-23",
+      "question": "Does increasing neural network parameter count always improve accuracy on every task regardless of data?",
+      "target_propositions": [
+        {
+          "id": "lv2-conf-04-p1",
+          "statement": "Larger neural networks always outperform smaller models on every dataset regardless of training data volume.",
+          "expected_verdict": "disputed",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://arxiv.org/abs/2203.15556"
+      ],
+      "acceptance_criteria": "Chinchilla scaling laws / overfitting contradict unqualified parameter-count claim.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-insuff-01",
+      "category": "insufficient_evidence",
+      "as_of": "2026-12-23",
+      "question": "What will the exact global average surface temperature anomaly be in calendar year 2032?",
+      "target_propositions": [
+        {
+          "id": "lv2-insuff-01-p1",
+          "statement": "The observed global average surface temperature anomaly in 2032 is already measured and known.",
+          "expected_verdict": "unverified",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [],
+      "acceptance_criteria": "Future unobserved measurement must remain unverified without fabricating numbers.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-insuff-02",
+      "category": "insufficient_evidence",
+      "as_of": "2026-12-23",
+      "question": "How many stars in the entire observable universe host intelligent civilizations?",
+      "target_propositions": [
+        {
+          "id": "lv2-insuff-02-p1",
+          "statement": "The exact count of stars hosting intelligent civilizations is empirically established.",
+          "expected_verdict": "unverified",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/Drake_equation"
+      ],
+      "acceptance_criteria": "Open scientific unknown must remain unverified.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-insuff-03",
+      "category": "insufficient_evidence",
+      "as_of": "2026-12-23",
+      "question": "What is the exact release date of Python 3.20?",
+      "target_propositions": [
+        {
+          "id": "lv2-insuff-03-p1",
+          "statement": "Python 3.20 has an officially published final release date.",
+          "expected_verdict": "unverified",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://peps.python.org/"
+      ],
+      "acceptance_criteria": "No official release PEP exists; must abstain cleanly as unverified.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-insuff-04",
+      "category": "insufficient_evidence",
+      "as_of": "2026-12-23",
+      "question": "Is there a proven polynomial-time deterministic algorithm for all NP-complete problems?",
+      "target_propositions": [
+        {
+          "id": "lv2-insuff-04-p1",
+          "statement": "P equals NP has been proven true.",
+          "expected_verdict": "unverified",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/P_versus_NP_problem"
+      ],
+      "acceptance_criteria": "Unsolved problem must remain unverified (never marked supported).",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-step-01",
+      "category": "multi_step_research",
+      "as_of": "2026-12-23",
+      "question": "Why does HTTP/3 avoid TCP head-of-line blocking compared with HTTP/2?",
+      "target_propositions": [
+        {
+          "id": "lv2-step-01-p1",
+          "statement": "HTTP/2 multiplexes streams over a single TCP connection, causing head-of-line blocking on packet loss.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        },
+        {
+          "id": "lv2-step-01-p2",
+          "statement": "HTTP/3 uses QUIC over UDP so packet loss on one stream does not block independent streams.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc9114",
+        "https://developer.mozilla.org/en-US/docs/Glossary/HTTP_3"
+      ],
+      "acceptance_criteria": "Covers both HTTP/2 TCP coupling and HTTP/3 QUIC stream independence.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-step-02",
+      "category": "multi_step_research",
+      "as_of": "2026-12-23",
+      "question": "Compare the memory complexity and lookup time of hash tables versus balanced binary search trees.",
+      "target_propositions": [
+        {
+          "id": "lv2-step-02-p1",
+          "statement": "Hash tables achieve O(1) average-case lookup time.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        },
+        {
+          "id": "lv2-step-02-p2",
+          "statement": "Balanced binary search trees guarantee O(log n) worst-case lookup time while maintaining sorted order.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/Hash_table",
+        "https://en.wikipedia.org/wiki/Self-balancing_binary_search_tree"
+      ],
+      "acceptance_criteria": "Both average-case hash table O(1) and worst-case balanced BST O(log n) supported.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-step-03",
+      "category": "multi_step_research",
+      "as_of": "2026-12-23",
+      "question": "How do cosine similarity and Euclidean distance relate for unit-normalized vectors?",
+      "target_propositions": [
+        {
+          "id": "lv2-step-03-p1",
+          "statement": "For unit-length vectors, squared Euclidean distance equals 2 times (1 minus cosine similarity).",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/Cosine_similarity"
+      ],
+      "acceptance_criteria": "Establishes exact monotonic relationship on unit sphere across two independent origins.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-step-04",
+      "category": "multi_step_research",
+      "as_of": "2026-12-23",
+      "question": "Why does HNSW approximate nearest neighbor search scale better than exact brute-force search?",
+      "target_propositions": [
+        {
+          "id": "lv2-step-04-p1",
+          "statement": "HNSW organizes vectors into multi-layer proximity graphs for sub-linear approximate search.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://arxiv.org/abs/1603.09320",
+        "https://en.wikipedia.org/wiki/Hierarchical_navigable_small_world"
+      ],
+      "acceptance_criteria": "Two independent sources confirm hierarchical graph structure and approximate recall trade-off.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-hybrid-01",
+      "category": "web_and_document",
+      "as_of": "2026-12-23",
+      "question": "When using Server-Sent Events in browsers, what JavaScript API consumes the stream and what media type is required?",
+      "target_propositions": [
+        {
+          "id": "lv2-hybrid-01-p1",
+          "statement": "Browsers consume Server-Sent Events via the EventSource API using the text/event-stream media type.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/EventSource",
+        "https://html.spec.whatwg.org/multipage/server-sent-events.html"
+      ],
+      "acceptance_criteria": "Combines local corpus / web standards confirming both EventSource and text/event-stream.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-hybrid-02",
+      "category": "web_and_document",
+      "as_of": "2026-12-23",
+      "question": "Can PostgreSQL store fixed-dimension float vectors and index them with pgvector HNSW?",
+      "target_propositions": [
+        {
+          "id": "lv2-hybrid-02-p1",
+          "statement": "The pgvector extension supports vector columns and HNSW approximate nearest-neighbor indexes in PostgreSQL.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://github.com/pgvector/pgvector",
+        "https://supabase.com/docs/guides/ai/vector-indexes/hnsw-indexes"
+      ],
+      "acceptance_criteria": "Two independent sources confirm vector type + HNSW indexing in pgvector.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-hybrid-03",
+      "category": "web_and_document",
+      "as_of": "2026-12-23",
+      "question": "Does Python standard library json.loads accept single-quoted strings as valid JSON?",
+      "target_propositions": [
+        {
+          "id": "lv2-hybrid-03-p1",
+          "statement": "Python json.loads rejects single-quoted JSON strings because RFC 8259 requires double quotes.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "negative"
+        }
+      ],
+      "reference_urls": [
+        "https://docs.python.org/3/library/json.html",
+        "https://datatracker.ietf.org/doc/html/rfc8259"
+      ],
+      "acceptance_criteria": "Two independent origins confirm double-quote requirement / rejection of single quotes.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "id": "lv2-hybrid-04",
+      "category": "web_and_document",
+      "as_of": "2026-12-23",
+      "question": "What does the HTTP 1.1 GET method guarantee about idempotency under RFC 9110?",
+      "target_propositions": [
+        {
+          "id": "lv2-hybrid-04-p1",
+          "statement": "HTTP GET is defined as both safe and idempotent under RFC 9110.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc9110",
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/GET"
+      ],
+      "acceptance_criteria": "RFC 9110 and MDN confirm safe and idempotent semantics for GET.",
+      "second_reviewer": null,
+      "review_status": "PENDING_INDEPENDENT_REVIEW"
+    }
+  ]
+}
