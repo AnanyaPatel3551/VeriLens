@@ -32,6 +32,8 @@ class GatewayRequest(Contract):
     project: str = Field(default="verilens", pattern=r"^[A-Za-z0-9_.-]{1,64}$")
     agent: str = Field(pattern=r"^[A-Za-z0-9_.-]{1,64}$")
     max_completion_tokens: int = Field(default=512, ge=1, le=32768, strict=True)
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    json_mode: bool = False
 
 
 class Usage(Contract):
@@ -168,7 +170,11 @@ class OpenAICompatibleGateway:
         request_id = str(uuid4())
         if output_schema is not None and not self.supports_json_schema:
             raise GatewayError("structured_output_unsupported", request_id)
-        payload = request.model_dump(mode="json", exclude={"project", "agent"})
+        payload = request.model_dump(
+            mode="json",
+            exclude={"project", "agent", "json_mode"},
+            exclude_none=True,
+        )
         if output_schema is not None:
             payload["response_format"] = {
                 "type": "json_schema",
@@ -178,6 +184,8 @@ class OpenAICompatibleGateway:
                     "schema": output_schema.model_json_schema(),
                 },
             }
+        elif request.json_mode:
+            payload["response_format"] = {"type": "json_object"}
         start = time.perf_counter()
         error: GatewayError | None = None
         try:

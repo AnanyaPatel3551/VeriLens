@@ -301,6 +301,20 @@ class WebRetriever:
                 "into",
             }
         }
+        if q_tokens:
+
+            def _relevance_score(item: dict[str, str | None]) -> tuple[int, int]:
+                title_l = (item.get("title") or "").lower()
+                body_l = (item.get("content") or "")[:600].lower()
+                title_hits = sum(1 for tok in q_tokens if tok in title_l)
+                body_hits = sum(1 for tok in q_tokens if tok in body_l)
+                return (
+                    title_hits * 2 + body_hits,
+                    1 if item.get("publisher") == "en.wikipedia.org" else 0,
+                )
+
+            raw_items.sort(key=_relevance_score, reverse=True)
+
         passages: list[EvidencePassage] = []
         seen_urls: set[str] = set()
         for item in raw_items:

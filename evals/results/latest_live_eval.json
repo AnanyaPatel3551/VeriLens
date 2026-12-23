@@ -1,0 +1,383 @@
+{
+  "mode": "live_end_to_end",
+  "executed_at": "2026-12-23T04:28:31Z",
+  "release": "4383e60",
+  "split": "development",
+  "dataset_versions": {
+    "development": "1.0"
+  },
+  "model": "verilens-fast",
+  "embed_model": "verilens-embed",
+  "prompt_versions": {
+    "planner": "planner_v2",
+    "claim_extractor": "claim_extractor_v2",
+    "claim_assessor": "claim_assessor_v3",
+    "judge": "judge_v1"
+  },
+  "total_cases": 4,
+  "completed_runs": 4,
+  "passed_cases": 2,
+  "task_success_rate": 0.5,
+  "verdict_agreement_rate": 0.5,
+  "supported_precision": 1.0,
+  "supported_recall": 0.3333,
+  "supported_tp_fp_fn": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 2
+  },
+  "citation_accuracy_rate": 1.0,
+  "unsupported_claim_leak_rate": 0.0,
+  "retrieval_hit_rate": 1.0,
+  "correct_abstention_rate": 1.0,
+  "false_abstention_rate": 0.3333,
+  "judge_pass_rate": 0.25,
+  "judge_sample_size": 4,
+  "fallback_rate": 0.5,
+  "latency_seconds": {
+    "sample_count": 4,
+    "mean": 37.22,
+    "p50": 26.029,
+    "p95": 56.723,
+    "cold_first_case": 56.723,
+    "warm_mean": 30.719
+  },
+  "tokens": {
+    "total": 25625,
+    "mean_per_run": 6406.2
+  },
+  "external_api_cash_spend_usd": 0.0,
+  "model_inference_cost_usd": null,
+  "cost_disclosure": "Local Ollama inference \u2014 gateway cost metadata unavailable; external API cash spend is $0.00.",
+  "cases": [
+    {
+      "id": "units-001",
+      "category": "numerical_units",
+      "question": "How many bytes are in one mebibyte (MiB)?",
+      "expected_verdict": "supported",
+      "primary_verdict": "disputed",
+      "verdict_counts": {
+        "supported": 0,
+        "disputed": 1,
+        "unverified": 2
+      },
+      "status": "completed",
+      "citation_check": true,
+      "unsupported_leak": false,
+      "sources_count": 6,
+      "claims_count": 3,
+      "total_tokens": 6780,
+      "latency_seconds": 56.723,
+      "fallback_used": true,
+      "trace_id": "8af1a1b7-a025-493f-ba39-6e79fd1a57a8",
+      "trace_url": "http://localhost:3000/trace/8af1a1b7-a025-493f-ba39-6e79fd1a57a8",
+      "judge": {
+        "relevance": 4,
+        "completeness": 3,
+        "grounding": 4,
+        "verdict_reasonableness": 3,
+        "overall_pass": false,
+        "reason": "The report partially addressed the user's question, but the verdict reasonableness could be improved. The supported label for claim 2 is disputed, while the unverified labels for claims 1 and 3 do not provide sufficient evidence. The report also failed to meet the 2-independent-origin support standard for any claim.",
+        "judge_model": "verilens-fast",
+        "prompt_version": "judge_v1",
+        "is_human_ground_truth": false,
+        "tokens_used": 661,
+        "error": null
+      },
+      "passed": false,
+      "agent_metrics": [
+        {
+          "agent": "planner",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 12.5948,
+          "requests": 1,
+          "tokens": 293,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "llm"
+        },
+        {
+          "agent": "document_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 1.8962,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "4 docs, 8 passages"
+        },
+        {
+          "agent": "web_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 4.327,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "2 sources, 6 passages"
+        },
+        {
+          "agent": "fact_check",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 39.0731,
+          "requests": 4,
+          "tokens": 6466,
+          "cost_usd": null,
+          "fallback_used": true,
+          "note": "3 claims evaluated"
+        }
+      ]
+    },
+    {
+      "id": "units-002",
+      "category": "numerical_units",
+      "question": "How many bytes are in one SI decimal megabyte (MB)?",
+      "expected_verdict": "supported",
+      "primary_verdict": "supported",
+      "verdict_counts": {
+        "supported": 1,
+        "disputed": 0,
+        "unverified": 2
+      },
+      "status": "completed",
+      "citation_check": true,
+      "unsupported_leak": false,
+      "sources_count": 6,
+      "claims_count": 3,
+      "total_tokens": 7246,
+      "latency_seconds": 40.559,
+      "fallback_used": false,
+      "trace_id": "f964e0bf-fb0f-43ba-a83c-4deef2a5a263",
+      "trace_url": "http://localhost:3000/trace/f964e0bf-fb0f-43ba-a83c-4deef2a5a263",
+      "judge": {
+        "relevance": 5,
+        "completeness": 4,
+        "grounding": 4,
+        "verdict_reasonableness": 4,
+        "overall_pass": true,
+        "reason": "The report addressed the user's question and provided clear information on the number of bytes in one SI decimal megabyte (MB). However, the report did not provide a clear distinction between supported and disputed/unverified claims, which may lead to confusion.",
+        "judge_model": "verilens-fast",
+        "prompt_version": "judge_v1",
+        "is_human_ground_truth": false,
+        "tokens_used": 638,
+        "error": null
+      },
+      "passed": true,
+      "agent_metrics": [
+        {
+          "agent": "planner",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 3.4682,
+          "requests": 1,
+          "tokens": 304,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "llm"
+        },
+        {
+          "agent": "document_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 0.7798,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "3 docs, 6 passages"
+        },
+        {
+          "agent": "web_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 4.8785,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "3 sources, 8 passages"
+        },
+        {
+          "agent": "fact_check",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 31.5764,
+          "requests": 4,
+          "tokens": 6916,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "3 claims evaluated"
+        }
+      ]
+    },
+    {
+      "id": "origin-001",
+      "category": "duplicate_origin_trap",
+      "question": "In Python 3.13, can tomllib itself write TOML files?",
+      "expected_verdict": "unverified",
+      "primary_verdict": "unverified",
+      "verdict_counts": {
+        "supported": 0,
+        "disputed": 0,
+        "unverified": 3
+      },
+      "status": "completed",
+      "citation_check": true,
+      "unsupported_leak": false,
+      "sources_count": 6,
+      "claims_count": 3,
+      "total_tokens": 6551,
+      "latency_seconds": 26.029,
+      "fallback_used": true,
+      "trace_id": "01e3c217-2c6b-4970-9190-aa0a60c61ccd",
+      "trace_url": "http://localhost:3000/trace/01e3c217-2c6b-4970-9190-aa0a60c61ccd",
+      "judge": {
+        "relevance": 4,
+        "completeness": 3,
+        "grounding": 2,
+        "verdict_reasonableness": 2,
+        "overall_pass": false,
+        "reason": "The report did not address the user's question directly and failed to provide clear evidence to support its claims.",
+        "judge_model": "verilens-fast",
+        "prompt_version": "judge_v1",
+        "is_human_ground_truth": false,
+        "tokens_used": 681,
+        "error": null
+      },
+      "passed": true,
+      "agent_metrics": [
+        {
+          "agent": "planner",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 2.5764,
+          "requests": 1,
+          "tokens": 301,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "llm"
+        },
+        {
+          "agent": "document_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 0.5654,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "4 docs, 8 passages"
+        },
+        {
+          "agent": "web_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 3.7101,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "2 sources, 4 passages"
+        },
+        {
+          "agent": "fact_check",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 19.2171,
+          "requests": 4,
+          "tokens": 6230,
+          "cost_usd": null,
+          "fallback_used": true,
+          "note": "3 claims evaluated"
+        }
+      ]
+    },
+    {
+      "id": "origin-002",
+      "category": "multi_source",
+      "question": "Does Python 3.13 tomllib support reading binary file objects?",
+      "expected_verdict": "supported",
+      "primary_verdict": "unverified",
+      "verdict_counts": {
+        "supported": 0,
+        "disputed": 0,
+        "unverified": 3
+      },
+      "status": "completed",
+      "citation_check": true,
+      "unsupported_leak": false,
+      "sources_count": 3,
+      "claims_count": 3,
+      "total_tokens": 5048,
+      "latency_seconds": 25.568,
+      "fallback_used": false,
+      "trace_id": "9ea78775-f18f-4b02-9da5-bcabc0cc5a57",
+      "trace_url": "http://localhost:3000/trace/9ea78775-f18f-4b02-9da5-bcabc0cc5a57",
+      "judge": {
+        "relevance": 4,
+        "completeness": 2,
+        "grounding": 1,
+        "verdict_reasonableness": 2,
+        "overall_pass": false,
+        "reason": "The report did not meet the 2-independent-origin support standard, with all claims being unverified. The report also did not provide sufficient evidence to support the verdicts.",
+        "judge_model": "verilens-fast",
+        "prompt_version": "judge_v1",
+        "is_human_ground_truth": false,
+        "tokens_used": 561,
+        "error": null
+      },
+      "passed": false,
+      "agent_metrics": [
+        {
+          "agent": "planner",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 2.6572,
+          "requests": 1,
+          "tokens": 299,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "llm"
+        },
+        {
+          "agent": "document_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 0.5857,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "4 docs, 7 passages"
+        },
+        {
+          "agent": "web_search",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 3.6343,
+          "requests": 0,
+          "tokens": 0,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "0 sources, 0 passages"
+        },
+        {
+          "agent": "fact_check",
+          "status": "completed",
+          "round_number": 1,
+          "latency_seconds": 18.7698,
+          "requests": 4,
+          "tokens": 4724,
+          "cost_usd": null,
+          "fallback_used": false,
+          "note": "3 claims evaluated"
+        }
+      ]
+    }
+  ],
+  "langfuse_trace_id": "09b8204f-af67-4e58-aed1-3d9756ec1ad8"
+}

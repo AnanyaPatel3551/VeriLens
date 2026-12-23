@@ -17,7 +17,7 @@ from verilens.schemas import (
     SubQuestion,
 )
 
-PLANNER_PROMPT_VERSION = "planner_v1"
+PLANNER_PROMPT_VERSION = "planner_v2"
 
 _SYSTEM_PROMPT = (
     "You are the VeriLens Research Planner. Decompose the user's research question "
@@ -126,7 +126,9 @@ async def plan_research(
                 ),
             ),
         ),
-        max_completion_tokens=600,
+        max_completion_tokens=450,
+        temperature=0.0,
+        json_mode=True,
     )
     try:
         wrapped = await gateway.complete(request, prompt_version=PLANNER_PROMPT_VERSION)

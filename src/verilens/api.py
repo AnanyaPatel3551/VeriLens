@@ -431,16 +431,27 @@ def create_app(store: RunStore | None = None) -> FastAPI:
                     continue
 
         results_dir = Path("evals/results")
-        latest_run: dict[str, Any] | None = None
-        if results_dir.is_dir():
-            result_files = sorted(results_dir.glob("*.json"), reverse=True)
-            if result_files:
-                try:
-                    latest_run = json.loads(result_files[0].read_text(encoding="utf-8"))
-                except ValueError:
-                    latest_run = None
+        latest_frozen: dict[str, Any] | None = None
+        latest_live: dict[str, Any] | None = None
+        frozen_path = results_dir / "latest_frozen_eval.json"
+        live_path = results_dir / "latest_live_eval.json"
+        if frozen_path.is_file():
+            try:
+                latest_frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
+            except ValueError:
+                latest_frozen = None
+        if live_path.is_file():
+            try:
+                latest_live = json.loads(live_path.read_text(encoding="utf-8"))
+            except ValueError:
+                latest_live = None
 
-        return {"datasets": datasets, "latest_run": latest_run}
+        return {
+            "datasets": datasets,
+            "latest_run": latest_live or latest_frozen,
+            "latest_frozen_run": latest_frozen,
+            "latest_live_run": latest_live,
+        }
 
     @app.get("/api/snapshots/{filename}")
     async def get_snapshot(filename: str) -> dict[str, Any]:

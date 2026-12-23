@@ -12,7 +12,97 @@ interface EvalDatasetSummary {
 
 interface EvalPayload {
   datasets: EvalDatasetSummary[];
-  latest_run: Record<string, unknown> | null;
+  latest_frozen_run: Record<string, unknown> | null;
+  latest_live_run: Record<string, unknown> | null;
+}
+
+function EvalSummaryCard({
+  title,
+  subtitle,
+  run,
+  emptyMessage,
+}: {
+  title: string;
+  subtitle: string;
+  run: Record<string, unknown> | null;
+  emptyMessage: string;
+}) {
+  return (
+    <section className="mt-6 rounded-lg border border-[var(--rule)] bg-white p-5">
+      <h2 className="text-sm font-semibold text-[var(--ink)]">{title}</h2>
+      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{subtitle}</p>
+      {run ? (
+        <div className="mt-4 space-y-4">
+          <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <div className="rounded border border-[var(--rule)] bg-[var(--paper)] p-3">
+              <div className="text-[11px] text-[var(--ink-muted)]">
+                Task success
+              </div>
+              <div className="font-mono-id mt-1 text-lg font-semibold">
+                {typeof run.task_success_rate === "number"
+                  ? `${(run.task_success_rate * 100).toFixed(1)}%`
+                  : "—"}
+              </div>
+              <div className="text-[11px] text-[var(--ink-muted)]">
+                {String(run.passed_cases ?? 0)}/{String(run.total_cases ?? 0)}{" "}
+                cases
+              </div>
+            </div>
+            <div className="rounded border border-[var(--rule)] bg-[var(--paper)] p-3">
+              <div className="text-[11px] text-[var(--ink-muted)]">
+                Verdict agreement
+              </div>
+              <div className="font-mono-id mt-1 text-lg font-semibold">
+                {typeof run.verdict_agreement_rate === "number"
+                  ? `${(run.verdict_agreement_rate * 100).toFixed(1)}%`
+                  : "—"}
+              </div>
+            </div>
+            <div className="rounded border border-[var(--rule)] bg-[var(--paper)] p-3">
+              <div className="text-[11px] text-[var(--ink-muted)]">
+                Citation accuracy
+              </div>
+              <div className="font-mono-id mt-1 text-lg font-semibold">
+                {typeof run.citation_accuracy_rate === "number"
+                  ? `${(run.citation_accuracy_rate * 100).toFixed(1)}%`
+                  : "—"}
+              </div>
+            </div>
+            <div className="rounded border border-[var(--rule)] bg-[var(--paper)] p-3">
+              <div className="text-[11px] text-[var(--ink-muted)]">
+                Unsupported leaks
+              </div>
+              <div className="font-mono-id mt-1 text-lg font-semibold">
+                {typeof run.unsupported_claim_leak_rate === "number"
+                  ? `${(run.unsupported_claim_leak_rate * 100).toFixed(1)}%`
+                  : "—"}
+              </div>
+            </div>
+          </div>
+          {typeof run.langfuse_trace_id === "string" && (
+            <a
+              href={`http://localhost:3000/trace/${run.langfuse_trace_id}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono-id inline-block text-xs text-[var(--accent)] hover:underline"
+            >
+              Open Langfuse trace: {run.langfuse_trace_id}
+            </a>
+          )}
+          <details className="text-xs">
+            <summary className="cursor-pointer font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
+              View raw JSON artifact
+            </summary>
+            <pre className="font-mono-id mt-2 max-h-80 overflow-auto rounded bg-[var(--chrome)] p-3 text-xs">
+              {JSON.stringify(run, null, 2)}
+            </pre>
+          </details>
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">{emptyMessage}</p>
+      )}
+    </section>
+  );
 }
 
 export default function EvaluationsPage() {
@@ -35,8 +125,9 @@ export default function EvaluationsPage() {
         Evaluations
       </h1>
       <p className="mt-1 text-sm text-[var(--ink-muted)]">
-        Real golden dataset splits and measured release evaluation outcomes.
-        Zero fabricated scores are ever displayed.
+        Deterministic frozen-evidence checks and live end-to-end evaluations are
+        shown separately so fixture success is never confused with live model
+        accuracy.
       </p>
 
       {error && (
@@ -63,27 +154,25 @@ export default function EvaluationsPage() {
               {ds.case_count} cases
             </div>
             <div className="mt-1 text-xs text-[var(--ink-muted)]">
-              {ds.human_labelled_count} human-labelled
+              {ds.human_labelled_count} author-curated labels
             </div>
           </div>
         ))}
       </div>
 
-      <section className="mt-6 rounded-lg border border-[var(--rule)] bg-white p-5">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">
-          Latest evaluation run
-        </h2>
-        {data?.latest_run ? (
-          <pre className="font-mono-id mt-3 max-h-96 overflow-auto rounded bg-[var(--chrome)] p-3 text-xs">
-            {JSON.stringify(data.latest_run, null, 2)}
-          </pre>
-        ) : (
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">
-            No golden evaluation run has been recorded yet. This populates in
-            Milestone D once the 30+ case evaluation runner executes.
-          </p>
-        )}
-      </section>
+      <EvalSummaryCard
+        title="Live end-to-end evaluation"
+        subtitle="Runs the full LangGraph pipeline (LiteLLM + Ollama + Wikipedia/OpenAlex + pgvector + LLM judge)."
+        run={data?.latest_live_run ?? null}
+        emptyMessage="No live end-to-end evaluation recorded yet. Run `python -m verilens.live_eval`."
+      />
+
+      <EvalSummaryCard
+        title="Deterministic frozen-evidence evaluation (CI gate)"
+        subtitle="Validates verdict rules, origin independence, verbatim citations, injection flags, and repeatability on frozen evidence."
+        run={data?.latest_frozen_run ?? null}
+        emptyMessage="No frozen evaluation artifact found."
+      />
     </div>
   );
 }

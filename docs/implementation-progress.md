@@ -18,6 +18,10 @@ alone do not establish acceptance.
 | 2–7 | Milestone B — Multi-agent research pipeline | VERIFIED | [Milestone B](acceptance/milestone-b.md): committed & pushed at `371f5c0`; 40-observation live Langfuse trace verified |
 | 8–9 | Milestone C — FastAPI backend, Postgres persistence, ordered SSE & Next.js workspace | VERIFIED | [Milestone C](acceptance/milestone-c.md): committed & pushed at `53696b2`; live user screenshots verified editorial UI, Evidence Inspector, service health & SSE flow |
 | 10–12 | Milestone D — 32-case golden dataset, eval runner + Langfuse scores, security suite, CI gate & demo playbook | VERIFIED | [Milestone D](acceptance/milestone-d.md): `107 passed, 13 subtests`; initial `29/32` → corrected `32/32` (`100%`, Langfuse trace `c82e1e84-f99d-47a7-bf95-855b85824e7b`), user approved final checkpoint |
+| E | Live research quality & E2E evaluation | IN_PROGRESS | [Milestones E–H](acceptance/milestones-e-h.md): JSON mode, `claim_assessor_v3`, LLM judge (`judge_v1`), resumable `live_eval.py` implemented. Initial 4-case `verilens-fast` live eval: `v2` `1/4` (`25%`) → `v3` `2/4` (`50%`, `1 TP / 0 FP` — not universally representative). Full 30+ case live eval & model comparison (`E.2`) **PENDING** |
+| F | Reliability & security automated suite | TESTED | [Milestones E–H](acceptance/milestones-e-h.md): `117 passed, 13 subtests` — verified Langfuse outage survival, malformed JSON across all 4 agents, indirect prompt injection + `<script>` stripping, parallel `RunBudget` caps, SSRF blocks, PII/secret redaction, `413`/`422`/`404` API handling, plus live gateway/app fallback traces |
+| G | Performance, cost transparency & impact study | IN_PROGRESS | Cost transparency implemented (External API spend `$0.00` vs Model inference cost `Unavailable — local inference` vs exact tokens). Full multi-sample benchmarking & 5-task manual-vs-VeriLens study **PENDING** |
+| H | UI/UX transparency & usability | IMPLEMENTED | Dual Live vs Frozen eval cards and separated cost labels verified via `tsc --noEmit` & `next build`. Independent usability testing **PENDING** |
 
 ## Deferred Scope
 

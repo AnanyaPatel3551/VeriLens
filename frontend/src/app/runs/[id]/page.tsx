@@ -323,12 +323,16 @@ export default function RunDetailPage() {
               </div>
             </div>
             <div>
-              <div className="text-xs text-[var(--ink-muted)]">Cost</div>
-              <div className="mt-1 text-lg font-semibold text-[var(--ink)]">
-                {formatCost(report.total_cost_usd)}
+              <div className="text-xs text-[var(--ink-muted)]">
+                Model inference cost
+              </div>
+              <div className="mt-1 text-base font-semibold text-[var(--ink)]">
+                {report.total_cost_usd === null
+                  ? "Unavailable — local"
+                  : formatCost(report.total_cost_usd)}
               </div>
               <div className="text-[11px] text-[var(--ink-muted)]">
-                {report.total_tokens.toLocaleString()} tokens
+                {report.total_tokens.toLocaleString()} tokens · $0.00 API spend
               </div>
             </div>
             <div>
@@ -687,11 +691,25 @@ export default function RunDetailPage() {
                   )}
                 </div>
                 {report.cost_unavailable_count > 0 && (
-                  <p className="mt-3 text-xs text-[var(--ink-muted)]">
-                    Cost was unavailable from the gateway for{" "}
-                    {report.cost_unavailable_count} call(s) (shown as{" "}
-                    <strong>Unavailable</strong>, never fabricated as $0.00).
-                  </p>
+                  <div className="mt-3 grid gap-2 border-t border-[var(--rule)] pt-3 text-xs text-[var(--ink-muted)] sm:grid-cols-3">
+                    <div>
+                      External API spend:{" "}
+                      <strong className="text-[var(--ink)]">$0.00</strong>
+                    </div>
+                    <div>
+                      Model inference cost:{" "}
+                      <strong className="text-[var(--ink)]">
+                        Unavailable — local inference
+                      </strong>
+                    </div>
+                    <div>
+                      Total tokens:{" "}
+                      <strong className="font-mono-id text-[var(--ink)]">
+                        {report.total_tokens.toLocaleString()}
+                      </strong>{" "}
+                      ({report.cost_unavailable_count} call(s) unreported)
+                    </div>
+                  </div>
                 )}
               </div>
 
