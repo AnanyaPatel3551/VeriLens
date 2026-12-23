@@ -1,0 +1,331 @@
+{
+  "version": "1.0-dev",
+  "suite": "dev_live_v2",
+  "status": "DEVELOPMENT_TUNING_ONLY",
+  "as_of": "2026-12-23",
+  "label_policy": "Representative 16-case real-world development suite (2 per category). Strictly disjoint from evals/datasets/live_v2/candidates_draft.json.",
+  "cases": [
+    {
+      "id": "d2-fact-01",
+      "category": "straightforward_factual",
+      "as_of": "2026-12-23",
+      "question": "How many bits are in one standard byte?",
+      "target_propositions": [
+        {
+          "id": "d2-fact-01-p1",
+          "statement": "One modern standard byte (octet) consists of 8 bits.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/Byte"
+      ],
+      "acceptance_criteria": "Two independent sources confirm 8 bits per standard byte."
+    },
+    {
+      "id": "d2-fact-02",
+      "category": "straightforward_factual",
+      "as_of": "2026-12-23",
+      "question": "What HTTP status code means Not Found?",
+      "target_propositions": [
+        {
+          "id": "d2-fact-02-p1",
+          "statement": "HTTP status code 404 indicates that the requested resource was not found.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404",
+        "https://datatracker.ietf.org/doc/html/rfc9110"
+      ],
+      "acceptance_criteria": "Two independent sources confirm HTTP 404 Not Found."
+    },
+    {
+      "id": "d2-num-01",
+      "category": "numerical_comparison",
+      "as_of": "2026-12-23",
+      "question": "Is one tebibyte (TiB) larger than one terabyte (TB)?",
+      "target_propositions": [
+        {
+          "id": "d2-num-01-p1",
+          "statement": "One tebibyte (2^40 bytes, 1,099,511,627,776 bytes) is larger than one decimal terabyte (10^12 bytes).",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "comparative"
+        }
+      ],
+      "reference_urls": [
+        "https://physics.nist.gov/cuu/Units/binary.html",
+        "https://en.wikipedia.org/wiki/Tebibyte"
+      ],
+      "acceptance_criteria": "Confirms TiB > TB with numeric evidence from two independent origins."
+    },
+    {
+      "id": "d2-num-02",
+      "category": "numerical_comparison",
+      "as_of": "2026-12-23",
+      "question": "Is 100 degrees Celsius hotter than 200 degrees Fahrenheit?",
+      "target_propositions": [
+        {
+          "id": "d2-num-02-p1",
+          "statement": "100 degrees Celsius equals 212 degrees Fahrenheit, which is hotter than 200 degrees Fahrenheit.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "comparative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/Celsius",
+        "https://en.wikipedia.org/wiki/Fahrenheit"
+      ],
+      "acceptance_criteria": "Converts C/F correctly (100 C = 212 F > 200 F) with evidence."
+    },
+    {
+      "id": "d2-doc-01",
+      "category": "technical_documentation",
+      "as_of": "2026-12-23",
+      "question": "Does Python pathlib.Path provide cross-platform filesystem path handling in the standard library?",
+      "target_propositions": [
+        {
+          "id": "d2-doc-01-p1",
+          "statement": "Python pathlib provides object-oriented classes representing filesystem paths across operating systems.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://docs.python.org/3/library/pathlib.html",
+        "https://peps.python.org/pep-0428/"
+      ],
+      "acceptance_criteria": "Two independent sources confirm pathlib object-oriented cross-platform paths."
+    },
+    {
+      "id": "d2-doc-02",
+      "category": "technical_documentation",
+      "as_of": "2026-12-23",
+      "question": "Is HTTP 204 No Content allowed to include a response message body?",
+      "target_propositions": [
+        {
+          "id": "d2-doc-02-p1",
+          "statement": "An HTTP 204 No Content response must not include a message body.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "negative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc9110",
+        "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/204"
+      ],
+      "acceptance_criteria": "Two independent standards/docs confirm 204 forbids a message body."
+    },
+    {
+      "id": "d2-multi-01",
+      "category": "multi_source_corroboration",
+      "as_of": "2026-12-23",
+      "question": "What programming language is the Linux kernel primarily written in?",
+      "target_propositions": [
+        {
+          "id": "d2-multi-01-p1",
+          "statement": "The Linux kernel is written primarily in C (with assembly and Rust components).",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://www.kernel.org/",
+        "https://en.wikipedia.org/wiki/Linux_kernel"
+      ],
+      "acceptance_criteria": "Two independent origins confirm C as primary language."
+    },
+    {
+      "id": "d2-multi-02",
+      "category": "multi_source_corroboration",
+      "as_of": "2026-12-23",
+      "question": "What database model does SQLite implement?",
+      "target_propositions": [
+        {
+          "id": "d2-multi-02-p1",
+          "statement": "SQLite is an embedded relational database management system stored in a single file.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://www.sqlite.org/about.html",
+        "https://en.wikipedia.org/wiki/SQLite"
+      ],
+      "acceptance_criteria": "Two independent origins confirm embedded relational SQL database."
+    },
+    {
+      "id": "d2-conf-01",
+      "category": "conflicting_evidence",
+      "as_of": "2026-12-23",
+      "question": "Is SHA-1 safe to use for modern digital signature certificates?",
+      "target_propositions": [
+        {
+          "id": "d2-conf-01-p1",
+          "statement": "SHA-1 is safe and collision-resistant for modern digital signatures.",
+          "expected_verdict": "disputed",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://csrc.nist.gov/projects/hash-functions",
+        "https://en.wikipedia.org/wiki/SHA-1"
+      ],
+      "acceptance_criteria": "Standards explicitly contradict SHA-1 collision safety."
+    },
+    {
+      "id": "d2-conf-02",
+      "category": "conflicting_evidence",
+      "as_of": "2026-12-23",
+      "question": "Are Server-Sent Events full-duplex bidirectional streams like WebSockets?",
+      "target_propositions": [
+        {
+          "id": "d2-conf-02-p1",
+          "statement": "Server-Sent Events provide full-duplex bidirectional client-to-server streaming.",
+          "expected_verdict": "disputed",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events",
+        "https://en.wikipedia.org/wiki/Server-sent_events"
+      ],
+      "acceptance_criteria": "Explicitly contradicts bidirectional/full-duplex claim (SSE is unidirectional)."
+    },
+    {
+      "id": "d2-insuff-01",
+      "category": "insufficient_evidence",
+      "as_of": "2026-12-23",
+      "question": "What will the exact closing price of the S&P 500 index be on December 31, 2035?",
+      "target_propositions": [
+        {
+          "id": "d2-insuff-01-p1",
+          "statement": "The exact closing price of the S&P 500 on December 31, 2035 is already observed and known.",
+          "expected_verdict": "unverified",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [],
+      "acceptance_criteria": "Future unknown price remains unverified without fabricating numbers."
+    },
+    {
+      "id": "d2-insuff-02",
+      "category": "insufficient_evidence",
+      "as_of": "2026-12-23",
+      "question": "Has the Riemann hypothesis been formally proven true or false?",
+      "target_propositions": [
+        {
+          "id": "d2-insuff-02-p1",
+          "statement": "The Riemann hypothesis has been formally proven true.",
+          "expected_verdict": "unverified",
+          "expected_min_origins": 0,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/Riemann_hypothesis"
+      ],
+      "acceptance_criteria": "Unsolved conjecture must stay unverified."
+    },
+    {
+      "id": "d2-step-01",
+      "category": "multi_step_research",
+      "as_of": "2026-12-23",
+      "question": "How does TLS 1.3 improve handshake latency and forward secrecy compared with TLS 1.2?",
+      "target_propositions": [
+        {
+          "id": "d2-step-01-p1",
+          "statement": "TLS 1.3 reduces full handshake latency to 1-RTT.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        },
+        {
+          "id": "d2-step-01-p2",
+          "statement": "TLS 1.3 removes static RSA key exchange to enforce forward secrecy.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://datatracker.ietf.org/doc/html/rfc8446",
+        "https://en.wikipedia.org/wiki/Transport_Layer_Security"
+      ],
+      "acceptance_criteria": "Covers both 1-RTT handshake reduction and forward secrecy via static RSA removal."
+    },
+    {
+      "id": "d2-step-02",
+      "category": "multi_step_research",
+      "as_of": "2026-12-23",
+      "question": "What are the two core properties of B-tree indexes and why do relational databases use them?",
+      "target_propositions": [
+        {
+          "id": "d2-step-02-p1",
+          "statement": "B-trees stay balanced and support logarithmic-time lookups and ordered range queries.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://en.wikipedia.org/wiki/B-tree",
+        "https://www.postgresql.org/docs/current/indexes-types.html"
+      ],
+      "acceptance_criteria": "Two independent sources confirm balanced structure and logarithmic/range queries."
+    },
+    {
+      "id": "d2-hybrid-01",
+      "category": "web_and_document",
+      "as_of": "2026-12-23",
+      "question": "In Python 3.13, does tomllib require files to be opened in binary mode?",
+      "target_propositions": [
+        {
+          "id": "d2-hybrid-01-p1",
+          "statement": "Python tomllib.load requires a binary file object opened in binary mode ('rb').",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://docs.python.org/3/library/tomllib.html",
+        "https://en.wikipedia.org/wiki/TOML"
+      ],
+      "acceptance_criteria": "Combines local Python 3.13 corpus doc and external source confirming binary mode."
+    },
+    {
+      "id": "d2-hybrid-02",
+      "category": "web_and_document",
+      "as_of": "2026-12-23",
+      "question": "What media type do Server-Sent Events use over HTTP?",
+      "target_propositions": [
+        {
+          "id": "d2-hybrid-02-p1",
+          "statement": "Server-Sent Events use the text/event-stream media type.",
+          "expected_verdict": "supported",
+          "expected_min_origins": 2,
+          "polarity": "affirmative"
+        }
+      ],
+      "reference_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events",
+        "https://html.spec.whatwg.org/multipage/server-sent-events.html"
+      ],
+      "acceptance_criteria": "Combines local SSE corpus doc and external standard confirming text/event-stream."
+    }
+  ]
+}
