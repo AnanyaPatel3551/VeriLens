@@ -97,6 +97,35 @@ async def _emit(deps: PipelineDependencies, event_type: str, **data: Any) -> Non
     await deps.on_event({"type": event_type, **data})
 
 
+def _bound_bundle(
+    sources: list[SourceSnapshot],
+    passages: list[EvidencePassage],
+    max_sources: int,
+    *,
+    protected_source_ids: set[str] | None = None,
+) -> tuple[list[SourceSnapshot], list[EvidencePassage]]:
+    """Cap sources and passages together so every retained passage has a snapshot."""
+    unique_sources: dict[str, SourceSnapshot] = {}
+    for src in sources:
+        if src.source_id not in unique_sources:
+            unique_sources[src.source_id] = src
+    protected = protected_source_ids or set()
+    kept_ids: list[str] = []
+    # Always preserve sources already referenced by existing claim verdicts first.
+    for sid in unique_sources:
+        if sid in protected and sid not in kept_ids:
+            kept_ids.append(sid)
+    for sid in unique_sources:
+        if len(kept_ids) >= max(len(protected), max_sources):
+            break
+        if sid not in kept_ids:
+            kept_ids.append(sid)
+    kept_set = set(kept_ids)
+    kept_sources = [unique_sources[sid] for sid in kept_ids]
+    kept_passages = [p for p in passages if p.source_id in kept_set]
+    return kept_sources, kept_passages
+
+
 def _collect_sources(retriever: Retriever | None) -> list[SourceSnapshot]:
     if retriever is None:
         return []
@@ -250,9 +279,12 @@ def build_research_graph(deps: PipelineDependencies):
             passage_count=len(collected_passages),
             latency_seconds=metric.latency_seconds,
         )
+        kept_sources, kept_passages = _bound_bundle(
+            collected_sources, collected_passages, req.limits.max_sources
+        )
         return {
-            "sources": collected_sources[: req.limits.max_sources],
-            "passages": collected_passages,
+            "sources": kept_sources,
+            "passages": kept_passages,
             "executed_queries": executed,
             "errors": errors,
             "agent_metrics": [metric],
@@ -341,9 +373,12 @@ def build_research_graph(deps: PipelineDependencies):
             passage_count=len(collected_passages),
             latency_seconds=metric.latency_seconds,
         )
+        kept_sources, kept_passages = _bound_bundle(
+            collected_sources, collected_passages, req.limits.max_sources
+        )
         return {
-            "sources": collected_sources[: req.limits.max_sources],
-            "passages": collected_passages,
+            "sources": kept_sources,
+            "passages": kept_passages,
             "executed_queries": executed,
             "errors": errors,
             "agent_metrics": [metric],

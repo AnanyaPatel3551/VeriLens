@@ -172,74 +172,51 @@ def cluster_independent_origins(
     refs: Iterable[EvidenceReference],
     passages_by_id: dict[str, EvidencePassage],
 ) -> tuple[int, str]:
-    """Conservatively count independent origins across supporting references.
-
-    Collapses sources that share:
-    - registered domain (e.g. docs.python.org & peps.python.org -> python.org),
-    - exact publisher label,
-    - exact DOI,
-    - identical content hash, OR
-    - high 5-word shingle overlap (Jaccard >= 0.60, syndicated/reprinted text).
-    """
-    ref_list = list(refs)
-    if not ref_list:
+    """Merge every connected set of matching passages, including bridge records."""
+    ids = sorted({ref.passage_id for ref in refs if ref.passage_id in passages_by_id})
+    if not ids:
         return 0, "No supporting evidence references."
 
     clusters: list[_OriginCluster] = []
-    collapsed_reasons: list[str] = []
-
-    for ref in ref_list:
-        passage = passages_by_id.get(ref.passage_id)
-        if passage is None:
-            continue
-        origin_key = _base_domain_or_publisher(passage.canonical_url, passage.publisher)
+    collapsed_reasons: set[str] = set()
+    for pid in ids:
+        passage = passages_by_id[pid]
+        key = _base_domain_or_publisher(passage.canonical_url, passage.publisher)
         doi = (passage.doi or "").lower().strip()
-        text_shingles = _shingles(passage.text)
-
-        matched_cluster: _OriginCluster | None = None
+        shingles = _shingles(passage.text)
+        merged = _OriginCluster(
+            domains={key},
+            dois={doi} if doi else set(),
+            hashes={passage.content_hash},
+            shingles=[shingles],
+        )
+        remaining: list[_OriginCluster] = []
         for cluster in clusters:
-            if origin_key in cluster.domains:
-                matched_cluster = cluster
-                collapsed_reasons.append(f"shared origin '{origin_key}'")
-                break
-            if doi and doi in cluster.dois:
-                matched_cluster = cluster
-                collapsed_reasons.append(f"shared DOI '{doi}'")
-                break
-            if passage.content_hash in cluster.hashes:
-                matched_cluster = cluster
-                collapsed_reasons.append("identical content hash")
-                break
-            if any(
-                _jaccard(text_shingles, existing) >= 0.60
-                for existing in cluster.shingles
-            ):
-                matched_cluster = cluster
-                collapsed_reasons.append("high textual overlap (possible syndicate)")
-                break
-
-        if matched_cluster is None:
-            clusters.append(
-                _OriginCluster(
-                    domains={origin_key},
-                    dois={doi} if doi else set(),
-                    hashes={passage.content_hash},
-                    shingles=[text_shingles],
-                )
-            )
-        else:
-            matched_cluster.domains.add(origin_key)
-            if doi:
-                matched_cluster.dois.add(doi)
-            matched_cluster.hashes.add(passage.content_hash)
-            matched_cluster.shingles.append(text_shingles)
+            # A single passage may join several previously separate groups.
+            if key in cluster.domains:
+                collapsed_reasons.add(f"shared origin '{key}'")
+            elif doi and doi in cluster.dois:
+                collapsed_reasons.add(f"shared DOI '{doi}'")
+            elif passage.content_hash in cluster.hashes:
+                collapsed_reasons.add("identical content hash")
+            elif any(_jaccard(shingles, other) >= 0.60 for other in cluster.shingles):
+                collapsed_reasons.add("high textual overlap (possible syndicate)")
+            else:
+                remaining.append(cluster)
+                continue
+            merged.domains.update(cluster.domains)
+            merged.dois.update(cluster.dois)
+            merged.hashes.update(cluster.hashes)
+            merged.shingles.extend(cluster.shingles)
+        remaining.append(merged)
+        clusters = remaining
 
     count = len(clusters)
-    labels = sorted(next(iter(c.domains)) for c in clusters)
+    labels = sorted(min(c.domains) for c in clusters)
     if collapsed_reasons:
         note = (
             f"{count} independent origin(s) ({', '.join(labels)}); "
-            f"merged duplicates due to: {', '.join(sorted(set(collapsed_reasons)))}."
+            f"merged duplicates due to: {', '.join(sorted(collapsed_reasons))}."
         )
     else:
         note = f"{count} independent origin(s): {', '.join(labels)}."
