@@ -242,6 +242,9 @@ def build_research_graph(deps: PipelineDependencies):
                     found = await web_ret.retrieve(q.text, top_k=per_q_k)
                     collected_passages.extend(found)
                     collected_sources.extend(_collect_sources(web_ret))
+                    for err in getattr(web_ret, "last_errors", ()):
+                        if err not in errors:
+                            errors.append(err)
                 except Exception as exc:
                     errors.append(f"web_search failed ({type(exc).__name__})")
 
@@ -424,6 +427,9 @@ def build_research_graph(deps: PipelineDependencies):
                 any_fallback, \
                 requests_made, \
                 verdicts
+            prior_by_id: dict[str, ClaimVerdict] = {
+                cv.claim_id: cv for cv in prior_verdicts
+            }
             if round_num == 1 or not prior_verdicts:
                 claims, c_tok, c_cost, c_fb = await extract_atomic_claims(
                     req.question,
@@ -446,6 +452,15 @@ def build_research_graph(deps: PipelineDependencies):
                         claim_id=cv.claim_id,
                         text=cv.claim_text,
                         qualifiers=cv.qualifiers,
+                        source_passage_ids=tuple(
+                            dict.fromkeys(
+                                ref.passage_id
+                                for ref in (
+                                    *cv.supporting_evidence,
+                                    *cv.contradicting_evidence,
+                                )
+                            )
+                        ),
                     )
                     for cv in prior_verdicts
                     if cv.verdict != "supported"
@@ -464,6 +479,13 @@ def build_research_graph(deps: PipelineDependencies):
                     model=deps.primary_model,
                     round_number=round_num,
                 )
+                prior_cv = prior_by_id.get(claim.claim_id)
+                if prior_cv is not None and not (
+                    cv.supporting_evidence or cv.contradicting_evidence
+                ):
+                    if prior_cv.supporting_evidence or prior_cv.contradicting_evidence:
+                        # Never discard verified Round-1 evidence when Round-2 yields none.
+                        cv = prior_cv
                 total_tokens += v_tok
                 if v_cost is not None:
                     cost_seen = True
