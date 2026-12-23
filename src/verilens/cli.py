@@ -81,22 +81,14 @@ def _build_fixture_report_deps() -> PipelineDependencies:
                     }
                 )
             else:
-                # Extract real passage IDs present in prompt for realistic fixture.
-                content = request.messages[-1].content
-                assessments = []
-                for line in content.splitlines():
-                    if line.startswith("[psg_"):
-                        pid = line.split("]", 1)[0][1:]
-                        assessments.append(
-                            {
-                                "passage_id": pid,
-                                "stance": "supports",
-                                "excerpt": "One mebibyte (MiB) equals 1,048,576 bytes",
-                                "relevance": 0.95,
-                                "reason": "Direct binary prefix definition.",
-                            }
-                        )
-                text = json.dumps({"assessments": assessments, "follow_up_query": None})
+                text = json.dumps(
+                    {
+                        "stance": "supports",
+                        "excerpt": "One mebibyte (MiB) equals 1,048,576 bytes",
+                        "relevance": 0.95,
+                        "reason": "Direct binary prefix definition.",
+                    }
+                )
             return GatewayResult(
                 request_id="fixture-req",
                 gateway_request_id="fixture-gw",

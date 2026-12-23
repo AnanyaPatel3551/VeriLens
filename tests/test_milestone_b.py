@@ -191,23 +191,10 @@ def test_fact_checker_rejects_fabricated_ids_and_nonverbatim_excerpts() -> None:
             output_schema: type[BaseModel] | None = None,
         ) -> GatewayResult:
             payload = {
-                "assessments": [
-                    {
-                        "passage_id": "psg_invented",
-                        "stance": "supports",
-                        "excerpt": "One mebibyte equals 1,048,576 bytes.",
-                        "relevance": 1.0,
-                        "reason": "fake id",
-                    },
-                    {
-                        "passage_id": passage.passage_id,
-                        "stance": "supports",
-                        "excerpt": "This quote never existed in the source.",
-                        "relevance": 1.0,
-                        "reason": "hallucinated quote",
-                    },
-                ],
-                "follow_up_query": "mebibyte definition",
+                "stance": "supports",
+                "excerpt": "This quote never existed in the source.",
+                "relevance": 1.0,
+                "reason": "hallucinated quote",
             }
             return GatewayResult(
                 request_id="r",

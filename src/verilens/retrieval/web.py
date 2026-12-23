@@ -53,6 +53,118 @@ def extract_readable_text(html: str, *, max_chars: int = 20_000) -> str:
     return sanitize_untrusted_text(parser.text(), max_chars=max_chars)
 
 
+_QUERY_STOPWORDS = frozenset(
+    {
+        "what",
+        "when",
+        "where",
+        "which",
+        "whose",
+        "whom",
+        "how",
+        "many",
+        "much",
+        "there",
+        "are",
+        "the",
+        "and",
+        "for",
+        "with",
+        "does",
+        "did",
+        "can",
+        "could",
+        "will",
+        "would",
+        "that",
+        "this",
+        "from",
+        "into",
+        "about",
+        "itself",
+        "support",
+        "explain",
+        "compare",
+        "compared",
+        "between",
+        "reading",
+        "writing",
+        "files",
+        "objects",
+        "one",
+        "two",
+        "three",
+        "include",
+        "includes",
+        "including",
+        "in",
+        "of",
+        "to",
+        "is",
+        "on",
+        "or",
+        "by",
+        "an",
+        "be",
+    }
+)
+
+
+_GENERIC_TECH_TERMS = frozenset(
+    {
+        "python",
+        "file",
+        "object",
+        "standard",
+        "library",
+        "binary",
+        "decimal",
+        "data",
+        "system",
+    }
+)
+
+
+def shorten_query(query: str, *, max_terms: int = 4) -> str:
+    """Deterministically select the most specific entities, technical terms, and numbers."""
+    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*", query)
+    kept: list[tuple[int, str]] = []
+    seen: set[str] = set()
+    for idx, tok in enumerate(tokens):
+        clean = tok.strip(".,?!:;")
+        norm = clean.lower().strip("._-")
+        if len(norm) < 2 or norm in _QUERY_STOPWORDS or norm in seen:
+            continue
+        seen.add(norm)
+        kept.append((idx, clean))
+
+    if len(kept) <= max_terms:
+        return " ".join(tok for _, tok in kept)
+
+    def _specificity(entry: tuple[int, str]) -> tuple[int, int]:
+        _, tok = entry
+        low = tok.lower()
+        is_generic = 1 if low in _GENERIC_TECH_TERMS else 0
+        has_digits = 1 if any(ch.isdigit() for ch in tok) else 0
+        has_mixed_or_sym = (
+            1
+            if (any(ch.isupper() for ch in tok[1:]) or "_" in tok or "-" in tok)
+            else 0
+        )
+        # Prefer specific identifiers (e.g. tomllib, MiB, mebibyte) over broad words (Python, file).
+        score = (
+            (1 - is_generic) * 10
+            + has_mixed_or_sym * 4
+            + min(len(tok), 10)
+            - has_digits * 2
+        )
+        return (score, -entry[0])
+
+    selected = sorted(kept, key=_specificity, reverse=True)[:max_terms]
+    selected.sort(key=lambda entry: entry[0])
+    return " ".join(tok for _, tok in selected)
+
+
 def _publisher_from_url(url: str) -> str:
     host = (urlsplit(url).hostname or "unknown").lower()
     if host.startswith("www."):
@@ -150,12 +262,17 @@ class WebRetriever:
                 "action": "query",
                 "list": "search",
                 "srsearch": query,
-                "srlimit": min(top_k, 4),
+                "srlimit": min(top_k + 2, 6),
                 "format": "json",
             },
         )
         search_resp.raise_for_status()
-        hits = search_resp.json().get("query", {}).get("search", [])
+        hits = [
+            hit
+            for hit in search_resp.json().get("query", {}).get("search", [])
+            if "(disambiguation)" not in str(hit.get("title") or "").lower()
+            and str(hit.get("title") or "").strip().lower() not in {"mib", "mb", "gb"}
+        ]
         if not hits:
             return []
         titles = "|".join(str(hit["title"]) for hit in hits[:top_k] if hit.get("title"))
@@ -178,7 +295,12 @@ class WebRetriever:
                 continue
             title = str(page.get("title") or "").strip()
             extract = str(page.get("extract") or "").strip()
-            if not title or not extract:
+            if (
+                not title
+                or not extract
+                or "(disambiguation)" in title.lower()
+                or "may refer to:" in extract[:180].lower()
+            ):
                 continue
             url = "https://en.wikipedia.org/wiki/" + quote(title.replace(" ", "_"))
             items.append(
@@ -253,16 +375,50 @@ class WebRetriever:
             "User-Agent": "VeriLensResearchBot/0.1 (https://github.com/AnanyaPatel3551/VeriLens)"
         }
 
-        async with httpx.AsyncClient(
-            timeout=self.timeout_seconds,
-            follow_redirects=False,
-            trust_env=False,
-            headers=headers,
-            transport=self._transport,
-        ) as client:
+        def _filter_items(
+            items: list[dict[str, str | None]], tokens: set[str]
+        ) -> list[dict[str, str | None]]:
+            if not tokens:
+                return list(items)
+
+            def _relevance_score(item: dict[str, str | None]) -> tuple[int, int]:
+                title_l = (item.get("title") or "").lower()
+                body_l = (item.get("content") or "")[:600].lower()
+                title_hits = sum(1 for tok in tokens if tok in title_l)
+                body_hits = sum(1 for tok in tokens if tok in body_l)
+                return (
+                    title_hits * 2 + body_hits,
+                    1 if item.get("publisher") == "en.wikipedia.org" else 0,
+                )
+
+            min_hits = 2 if len(tokens) >= 2 else 1
+            matched: list[dict[str, str | None]] = []
+            for item in items:
+                title_l = (item.get("title") or "").lower()
+                body_l = (item.get("content") or "")[:600].lower()
+                title_hits = sum(1 for tok in tokens if tok in title_l)
+                total_hits = sum(1 for tok in tokens if tok in (title_l + " " + body_l))
+                # Reject off-topic abstracts matching only a single broad keyword (e.g. "python").
+                if title_hits >= 1 or total_hits >= min_hits:
+                    matched.append(item)
+            matched.sort(key=_relevance_score, reverse=True)
+            return matched
+
+        def _extract_tokens(q: str) -> set[str]:
+            return {
+                tok.strip("._-")
+                for tok in re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*", q.lower())
+                if len(tok.strip("._-")) >= 2
+                and tok.strip("._-") not in _QUERY_STOPWORDS
+            }
+
+        async def _run_search(
+            client: httpx.AsyncClient, q: str
+        ) -> list[dict[str, str | None]]:
+            found: list[dict[str, str | None]] = []
             if self.tavily_api_key:
                 try:
-                    raw_items.extend(await self._search_tavily(client, query, top_k))
+                    found.extend(await self._search_tavily(client, q, top_k))
                 except httpx.HTTPError:
                     logger.warning("tavily_search_failed")
             else:
@@ -272,52 +428,54 @@ class WebRetriever:
                 ):
                     try:
                         sub_k = max(1, (top_k + 1) // 2)
-                        raw_items.extend(await fetcher(client, query, sub_k))
+                        found.extend(await fetcher(client, q, sub_k))
                     except (httpx.HTTPError, ValueError):
                         logger.warning(
                             "public_web_source_failed", extra={"source": source_name}
                         )
+            return found
 
-        q_tokens = {
-            tok
-            for tok in re.findall(r"\w{2,}", query.lower())
-            if tok
-            not in {
-                "what",
-                "when",
-                "where",
-                "how",
-                "many",
-                "there",
-                "are",
-                "the",
-                "and",
-                "for",
-                "with",
-                "does",
-                "that",
-                "this",
-                "from",
-                "into",
-            }
-        }
-        if q_tokens:
+        reformulated_query: str | None = None
+        async with httpx.AsyncClient(
+            timeout=self.timeout_seconds,
+            follow_redirects=False,
+            trust_env=False,
+            headers=headers,
+            transport=self._transport,
+        ) as client:
+            raw_items = await _run_search(client, query)
+            q_tokens = _extract_tokens(query)
+            filtered_items = _filter_items(raw_items, q_tokens)
 
-            def _relevance_score(item: dict[str, str | None]) -> tuple[int, int]:
-                title_l = (item.get("title") or "").lower()
-                body_l = (item.get("content") or "")[:600].lower()
-                title_hits = sum(1 for tok in q_tokens if tok in title_l)
-                body_hits = sum(1 for tok in q_tokens if tok in body_l)
-                return (
-                    title_hits * 2 + body_hits,
-                    1 if item.get("publisher") == "en.wikipedia.org" else 0,
-                )
-
-            raw_items.sort(key=_relevance_score, reverse=True)
+            # Bounded single-retry query reformulation when a verbose query yields 0 hits.
+            if not filtered_items:
+                candidate_short = shorten_query(query, max_terms=4)
+                if candidate_short and candidate_short.lower() != query.strip().lower():
+                    reformulated_query = candidate_short
+                    retry_items = await _run_search(client, candidate_short)
+                    retry_tokens = _extract_tokens(candidate_short)
+                    filtered_items = _filter_items(retry_items, retry_tokens)
+                    if not filtered_items and len(candidate_short.split()) > 2:
+                        shorter = shorten_query(query, max_terms=2)
+                        if shorter and shorter.lower() != candidate_short.lower():
+                            reformulated_query = shorter
+                            retry_items = await _run_search(client, shorter)
+                            filtered_items = _filter_items(
+                                retry_items, _extract_tokens(shorter)
+                            )
+                    if self.tracer is not None:
+                        self.tracer.record_event(
+                            name="web_query_reformulated",
+                            metadata={
+                                "original_query": query,
+                                "reformulated_query": reformulated_query,
+                                "recovered_hits": len(filtered_items),
+                            },
+                        )
 
         passages: list[EvidencePassage] = []
         seen_urls: set[str] = set()
-        for item in raw_items:
+        for item in filtered_items:
             raw_url = item.get("url") or ""
             try:
                 canonical = validate_public_url(raw_url, resolve_dns=self.resolve_dns)
@@ -329,12 +487,6 @@ class WebRetriever:
             content = item.get("content") or ""
             if not content.strip():
                 continue
-            # Filter out completely off-topic hits when query has meaningful keywords.
-            if q_tokens:
-                haystack = ((item.get("title") or "") + " " + content[:600]).lower()
-                hits = sum(1 for tok in q_tokens if tok in haystack)
-                if hits == 0:
-                    continue
             seen_urls.add(canonical)
             snapshot, cleaned = self.snapshots.save(
                 origin_type="web",
@@ -363,6 +515,7 @@ class WebRetriever:
                 name="web_search_completed",
                 metadata={
                     "query": query,
+                    "reformulated_query": reformulated_query,
                     "backend": "tavily"
                     if self.tavily_api_key
                     else "wikipedia+openalex",

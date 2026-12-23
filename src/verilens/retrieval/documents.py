@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -22,6 +23,73 @@ from verilens.tracing import ResearchTracer
 logger = logging.getLogger(__name__)
 
 DEFAULT_EMBEDDING_DIMS = 768
+DEFAULT_MIN_SIMILARITY = float(os.getenv("DOC_MIN_SIMILARITY", "0.55"))
+DEFAULT_HIGH_SIMILARITY_BYPASS = float(os.getenv("DOC_HIGH_SIMILARITY_BYPASS", "0.65"))
+
+_DOC_STOPWORDS = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "that",
+        "this",
+        "are",
+        "was",
+        "were",
+        "how",
+        "what",
+        "when",
+        "where",
+        "many",
+        "much",
+        "does",
+        "can",
+        "will",
+        "into",
+        "about",
+        "there",
+        "have",
+        "has",
+        "one",
+        "two",
+        "compared",
+    }
+)
+
+
+def extract_content_tokens(text: str) -> set[str]:
+    """Extract meaningful keywords, preserving short technical terms and numbers."""
+    raw = re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*", text.lower())
+    return {
+        tok.strip("._-")
+        for tok in raw
+        if (len(tok.strip("._-")) >= 2) and tok.strip("._-") not in _DOC_STOPWORDS
+    }
+
+
+def passes_doc_relevance(
+    query: str,
+    title: str,
+    text: str,
+    similarity: float,
+    *,
+    min_similarity: float = DEFAULT_MIN_SIMILARITY,
+    high_similarity_bypass: float = DEFAULT_HIGH_SIMILARITY_BYPASS,
+    require_keyword_overlap: bool = True,
+) -> bool:
+    """Filter document passages using configurable cosine + keyword rules."""
+    if similarity < min_similarity:
+        return False
+    if not require_keyword_overlap or similarity >= high_similarity_bypass:
+        return True
+    q_tokens = extract_content_tokens(query)
+    if not q_tokens:
+        return True
+    haystack = extract_content_tokens(f"{title} {text}")
+    return bool(q_tokens & haystack)
+
 
 _SCHEMA_SQL = """
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -84,6 +152,9 @@ class PgVectorDocumentStore:
         *,
         embed_model: str = "verilens-embed",
         embedding_dims: int = DEFAULT_EMBEDDING_DIMS,
+        min_similarity: float = DEFAULT_MIN_SIMILARITY,
+        high_similarity_bypass: float = DEFAULT_HIGH_SIMILARITY_BYPASS,
+        require_keyword_overlap: bool = True,
         snapshot_store: SnapshotStore | None = None,
         tracer: ResearchTracer | None = None,
     ) -> None:
@@ -91,6 +162,9 @@ class PgVectorDocumentStore:
         self.gateway = gateway
         self.embed_model = embed_model
         self.embedding_dims = embedding_dims
+        self.min_similarity = min_similarity
+        self.high_similarity_bypass = high_similarity_bypass
+        self.require_keyword_overlap = require_keyword_overlap
         self.snapshots = snapshot_store or SnapshotStore()
         self.tracer = tracer
         self.last_sources: list[SourceSnapshot] = []
@@ -304,7 +378,15 @@ class PgVectorDocumentStore:
         seen_sources: dict[str, SourceSnapshot] = {}
         for row in rows:
             similarity = float(row[12])
-            if similarity < 0.40:
+            if not passes_doc_relevance(
+                query,
+                str(row[2]),
+                str(row[8]),
+                similarity,
+                min_similarity=self.min_similarity,
+                high_similarity_bypass=self.high_similarity_bypass,
+                require_keyword_overlap=self.require_keyword_overlap,
+            ):
                 continue
             source_id = str(row[1])
             retrieved_at = row[11].isoformat() if row[11] else ""

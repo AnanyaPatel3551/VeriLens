@@ -29,9 +29,14 @@ from verilens.gateway_resilience import (
     RunBudget,
 )
 from verilens.graph import PipelineDependencies, run_research
-from verilens.retrieval.documents import PgVectorDocumentStore
+from verilens.retrieval.documents import (
+    DEFAULT_HIGH_SIMILARITY_BYPASS,
+    DEFAULT_MIN_SIMILARITY,
+    PgVectorDocumentStore,
+    extract_content_tokens,
+)
 from verilens.retrieval.web import WebRetriever
-from verilens.schemas import ResearchLimits, ResearchRequest
+from verilens.schemas import ResearchLimits, ResearchReport, ResearchRequest
 from verilens.tracing import LangfuseHttpSink, ResearchTracer
 
 
@@ -64,6 +69,39 @@ def _load_dotenv_if_needed() -> None:
         os.environ.setdefault(k.strip(), v.strip())
 
 
+def _stem_tokens(tokens: set[str]) -> set[str]:
+    stemmed: set[str] = set()
+    for tok in tokens:
+        stemmed.add(tok)
+        if len(tok) >= 4 and tok.endswith("s"):
+            stemmed.add(tok[:-1])
+    return stemmed
+
+
+def count_relevant_sources(question: str, criteria: str, report: ResearchReport) -> int:
+    """Count retrieved sources sharing meaningful keywords with the question/criteria."""
+    q_tokens = _stem_tokens(extract_content_tokens(f"{question} {criteria}"))
+    if not q_tokens:
+        return len(report.sources)
+    excerpts_by_source: dict[str, list[str]] = {}
+    for cv in report.claim_ledger:
+        for ref in (
+            *cv.supporting_evidence,
+            *cv.contradicting_evidence,
+            *cv.neutral_evidence,
+        ):
+            excerpts_by_source.setdefault(ref.source_id, []).append(ref.excerpt)
+    relevant = 0
+    for src in report.sources:
+        snippet = " ".join(excerpts_by_source.get(src.source_id, ()))
+        haystack = _stem_tokens(
+            extract_content_tokens(f"{src.title} {src.publisher} {src.url} {snippet}")
+        )
+        if q_tokens & haystack:
+            relevant += 1
+    return relevant
+
+
 def compute_live_metrics(
     records: list[dict[str, Any]],
     *,
@@ -72,6 +110,7 @@ def compute_live_metrics(
     embed_model: str,
     split: str,
     dataset_versions: dict[str, str],
+    retrieval_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Aggregate rigorous per-case & portfolio metrics with explicit denominators."""
     total = len(records)
@@ -79,10 +118,25 @@ def compute_live_metrics(
         return {"total_cases": 0, "error": "No cases evaluated."}
 
     passed = sum(1 for r in records if r.get("passed"))
-    citation_ok = sum(1 for r in records if r.get("citation_check"))
     completed = sum(1 for r in records if r.get("status") == "completed")
     retrieval_hits = sum(1 for r in records if r.get("sources_count", 0) > 0)
+    relevant_hits = sum(1 for r in records if r.get("relevant_sources_count", 0) > 0)
     unsupported_leaks = sum(1 for r in records if r.get("unsupported_leak"))
+
+    # Citation accuracy is only defined when at least one citation/evidence ref exists.
+    cited_cases = [r for r in records if int(r.get("citations_count", 0)) > 0]
+    citation_ok = sum(1 for r in cited_cases if r.get("citation_check"))
+    total_claims = sum(int(r.get("claims_count", 0)) for r in records)
+    claims_with_citations = sum(
+        int(r.get("claims_with_citations_count", 0)) for r in records
+    )
+
+    total_supported_verdicts = sum(
+        int((r.get("verdict_counts") or {}).get("supported", 0)) for r in records
+    )
+    independence_violations = sum(
+        int(r.get("independence_violations", 0)) for r in records
+    )
 
     # Precision / recall on cases expecting 'supported' vs non-supported.
     tp = sum(
@@ -120,6 +174,9 @@ def compute_live_metrics(
     judge_records = [r["judge"] for r in records if r.get("judge")]
     judge_passes = sum(1 for j in judge_records if j.get("overall_pass"))
     fallback_count = sum(1 for r in records if r.get("fallback_used"))
+    retry_count = sum(
+        1 for r in records if r.get("retried") or int(r.get("iterations", 1)) > 1
+    )
 
     return {
         "mode": "live_end_to_end",
@@ -131,6 +188,13 @@ def compute_live_metrics(
         "dataset_versions": dataset_versions,
         "model": model,
         "embed_model": embed_model,
+        "retrieval_config": retrieval_config
+        or {
+            "doc_min_similarity": DEFAULT_MIN_SIMILARITY,
+            "doc_high_similarity_bypass": DEFAULT_HIGH_SIMILARITY_BYPASS,
+            "doc_require_keyword_overlap": True,
+            "web_query_reformulation": "bounded_2_step",
+        },
         "prompt_versions": {
             "planner": PLANNER_PROMPT_VERSION,
             "claim_extractor": CLAIM_EXTRACTOR_PROMPT_VERSION,
@@ -145,9 +209,30 @@ def compute_live_metrics(
         "supported_precision": round(tp / (tp + fp), 4) if (tp + fp) > 0 else None,
         "supported_recall": round(tp / (tp + fn), 4) if (tp + fn) > 0 else None,
         "supported_tp_fp_fn": {"tp": tp, "fp": fp, "fn": fn},
-        "citation_accuracy_rate": round(citation_ok / total, 4),
+        "citation_accuracy_rate": (
+            round(citation_ok / len(cited_cases), 4) if cited_cases else None
+        ),
+        "citation_accuracy_denominator": len(cited_cases),
+        "citation_coverage_rate": (
+            round(claims_with_citations / total_claims, 4) if total_claims > 0 else None
+        ),
+        "citation_coverage_counts": {
+            "claims_with_citations": claims_with_citations,
+            "total_claims": total_claims,
+        },
         "unsupported_claim_leak_rate": round(unsupported_leaks / total, 4),
         "retrieval_hit_rate": round(retrieval_hits / total, 4),
+        "retrieval_relevance_rate": round(relevant_hits / total, 4),
+        "independence_compliance_rate": (
+            round(
+                (total_supported_verdicts - independence_violations)
+                / total_supported_verdicts,
+                4,
+            )
+            if total_supported_verdicts > 0
+            else None
+        ),
+        "independence_violations": independence_violations,
         "correct_abstention_rate": (
             round(correct_abstention / len(expected_unverified), 4)
             if expected_unverified
@@ -162,6 +247,7 @@ def compute_live_metrics(
             round(judge_passes / len(judge_records), 4) if judge_records else None
         ),
         "judge_sample_size": len(judge_records),
+        "retry_rate": round(retry_count / total, 4),
         "fallback_rate": round(fallback_count / total, 4),
         "latency_seconds": {
             "sample_count": len(latencies),
@@ -258,7 +344,7 @@ async def run_live_suite(
                 max_queries_per_side=2,
                 max_sources=5,
                 max_claims=max_claims,
-                max_requests=15,
+                max_requests=24,
                 max_wall_seconds=180.0,
             )
             budget = RunBudget(
@@ -310,6 +396,27 @@ async def run_live_suite(
                 )
                 judge_dict = jres.model_dump(mode="json")
 
+            citations_count = sum(
+                len(cv.supporting_evidence)
+                + len(cv.contradicting_evidence)
+                + len(cv.neutral_evidence)
+                for cv in report.claim_ledger
+            ) + len(report.citations)
+            claims_with_citations_count = sum(
+                1
+                for cv in report.claim_ledger
+                if cv.supporting_evidence
+                or cv.contradicting_evidence
+                or cv.neutral_evidence
+            )
+            independence_violations = sum(
+                1
+                for cv in report.claim_ledger
+                if cv.verdict == "supported" and cv.independent_origin_count < 2
+            )
+            relevant_sources_count = count_relevant_sources(
+                case["question"], case.get("criteria", ""), report
+            )
             passed = (
                 report.status == "completed"
                 and report.citation_validation_passed
@@ -325,11 +432,17 @@ async def run_live_suite(
                 "verdict_counts": report.verdict_counts,
                 "status": report.status,
                 "citation_check": report.citation_validation_passed,
+                "citations_count": citations_count,
+                "claims_with_citations_count": claims_with_citations_count,
                 "unsupported_leak": unsupported_leak,
                 "sources_count": len(report.sources),
+                "relevant_sources_count": relevant_sources_count,
+                "independence_violations": independence_violations,
                 "claims_count": len(report.claim_ledger),
                 "total_tokens": report.total_tokens,
                 "latency_seconds": round(latency, 3),
+                "iterations": report.iterations_used,
+                "retried": report.iterations_used > 1,
                 "fallback_used": any(m.fallback_used for m in report.agent_metrics),
                 "trace_id": report.trace_id,
                 "trace_url": report.trace_url,
@@ -367,8 +480,13 @@ async def run_live_suite(
                 "task_success_rate",
                 "verdict_agreement_rate",
                 "citation_accuracy_rate",
+                "citation_coverage_rate",
                 "unsupported_claim_leak_rate",
                 "retrieval_hit_rate",
+                "retrieval_relevance_rate",
+                "independence_compliance_rate",
+                "retry_rate",
+                "fallback_rate",
             ):
                 val = summary.get(metric_key)
                 if val is not None:
