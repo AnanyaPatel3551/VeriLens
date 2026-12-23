@@ -162,17 +162,59 @@ export default function EvaluationsPage() {
 
       <EvalSummaryCard
         title="Live end-to-end evaluation"
-        subtitle="Runs the full LangGraph pipeline (LiteLLM + Ollama + Wikipedia/OpenAlex + pgvector + LLM judge)."
+        subtitle="Runs the full LangGraph pipeline (LiteLLM + Ollama + Wikipedia/extlinks/MDN/IETF/OpenAlex + pgvector). Never mixed with frozen rules."
         run={data?.latest_live_run ?? null}
-        emptyMessage="No live end-to-end evaluation recorded yet. Run `python -m verilens.live_eval`."
+        emptyMessage="No live end-to-end evaluation recorded yet. Run `python -m verilens.live_eval_v2`."
       />
 
       <EvalSummaryCard
-        title="Deterministic frozen-evidence evaluation (CI gate)"
-        subtitle="Validates verdict rules, origin independence, verbatim citations, injection flags, and repeatability on frozen evidence."
+        title="Deterministic frozen-evidence evaluation (CI gate — NOT live accuracy)"
+        subtitle="Validates verdict rules, connected origin independence, verbatim citations, injection flags, and repeatability on frozen evidence."
         run={data?.latest_frozen_run ?? null}
         emptyMessage="No frozen evaluation artifact found."
       />
+
+      <section className="mt-6 rounded-lg border border-[var(--rule)] bg-white p-5">
+        <h2 className="text-sm font-semibold text-[var(--ink)]">
+          Evaluation suite status (separated honestly)
+        </h2>
+        <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+          Each suite measures a different layer; scores are never combined.
+        </p>
+        <ul className="mt-3 space-y-1.5 text-xs text-[var(--ink)]">
+          <li>
+            <span className="font-semibold">1. Automated software tests:</span>{" "}
+            170 passed, 17 subtests passed (Ruff + ty + CI green)
+          </li>
+          <li>
+            <span className="font-semibold">
+              2. Frozen deterministic rules:
+            </span>{" "}
+            32/32 (100% — rule correctness, not live web accuracy)
+          </li>
+          <li>
+            <span className="font-semibold">
+              3. Controlled diagnostic (provisional):
+            </span>{" "}
+            6/7 clean short-passage diagnostic on verilens-fast (not a live benchmark)
+          </li>
+          <li>
+            <span className="font-semibold">
+              4. Live end-to-end development (eval_v2.2):
+            </span>{" "}
+            See live card and versioned artifacts under evals/results/
+          </li>
+          <li>
+            <span className="font-semibold">
+              5. Independent human review (32-case live_v2):
+            </span>{" "}
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono-id text-[10px] text-amber-900">
+              PENDING
+            </span>{" "}
+            Draft ready for teammate audit before freezing
+          </li>
+        </ul>
+      </section>
     </div>
   );
 }

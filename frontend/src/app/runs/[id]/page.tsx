@@ -341,8 +341,12 @@ export default function RunDetailPage() {
                 {formatDuration(report.total_latency_seconds)}
               </div>
               <div className="text-[11px] text-[var(--ink-muted)]">
-                {report.iterations_used} round(s) · citation check{" "}
-                {report.citation_validation_passed ? "PASS" : "FAIL"}
+                {report.iterations_used} round(s) ·{" "}
+                {!report.citation_validation_passed
+                  ? "citation check FAIL"
+                  : report.citations.length === 0
+                    ? "no verified citations to check"
+                    : "citation check PASS"}
               </div>
             </div>
           </div>
