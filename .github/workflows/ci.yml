@@ -1,4 +1,4 @@
-name: Python checks
+name: Python and frontend checks
 
 on:
   push:
@@ -26,3 +26,22 @@ jobs:
       - run: python -m ruff check --no-cache src tests scripts
       - run: ty check --error-on-warning src tests scripts
       - run: python scripts/run_tests.py -q
+      - name: Offline golden evaluation gate (32 frozen cases, >= 90%)
+        run: python -m verilens.eval_runner --mode frozen --split all --gate 0.90 --out /tmp/verilens_eval.json
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build

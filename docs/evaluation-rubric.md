@@ -3,12 +3,14 @@
 Each rating is an engineering readiness estimate from 1 to 5. A rating of
 1 is the floor for missing evidence. It does not mean the judges awarded
 points. Compute each contribution as weight × rating / 5 and sum after each
-completed phase. Phase 0 readiness was **23.8/100**. After live **Milestone A** (`36.2/100`)
-and **Milestone B** (`47.8/100`), **Milestone C** adds the FastAPI backend,
-Postgres run/event persistence, ordered SSE streaming, and responsive
-editorial Next.js workspace (live on `:8000` & `:3001`). Estimated readiness
-is **56.8/100** (floor 20.0 + above-floor 36.8). **The mandatory 60-point cap
-is cleared.** Golden dataset task success is measured in Milestone D.
+completed phase. Phase 0 readiness was **23.8/100**. Across **Milestones A–D** (live
+LiteLLM + Ollama + Langfuse v2, LangGraph parallel pipeline + pgvector RAG,
+FastAPI SSE + editorial Next.js UI, 32-case golden dataset + eval runner +
+Langfuse scores + adversarial safety suite + CI gate + demo playbook),
+estimated engineering readiness is **76.6/100** (floor 20.0 + above-floor
+56.6). **The mandatory 60-point cap is cleared.** This is an honest
+engineering self-assessment, not a judges' score. Live LLM extraction
+variance and external human label review are explicitly disclosed gaps.
 
 The project is capped at 60 without both working Langfuse tracing and gateway
 routing. Tie-breakers prioritize reliability, presentation, then UI.
@@ -31,6 +33,7 @@ test or trace for the criterion yet.
 | E | `src/verilens/gateway.py`, `src/verilens/gateway_resilience.py`, `src/verilens/tracing.py`, `docker-compose.yml`, `infra/litellm/config.yaml`, `tests/test_gateway_resilience.py`, `tests/test_tracing.py` | Ruff, `ty`, `75 passed, 13 subtests`; all 4 pinned containers `(healthy)`; live chat, 768-dim embed, gateway/app fallback, invalid-key rejection, and Langfuse read-back (`secret_leaked: false`) passed | `3c68a1b4-62ad-4b95-97ed-31c2fa076ceb`, `5fd9f32b-8f6d-492e-aa53-2f27df56cfbc`, `1d492029-08e8-47ef-8f6a-dd6e765063a7`, `513d580b-e1ff-4720-97ef-d4276a638afb` |
 | F | `src/verilens/schemas.py`, `src/verilens/safety.py`, `src/verilens/retrieval/`, `src/verilens/agents/`, `src/verilens/graph.py`, `src/verilens/cli.py`, `corpus/`, `tests/test_milestone_b.py` | Ruff, `ty`, `85 passed, 13 subtests`; fixture CLI `supported: 1` (`Citation Check: PASS`); live E2E run ingested 4 corpus docs into pgvector, fetched Wikipedia + OpenAlex, ran 2 LangGraph rounds (`Citation Check: PASS`, `secret_leaked: false`) | `5ab8594c-9a49-43d5-bc92-eba861a8349b` |
 | G | `src/verilens/storage.py`, `src/verilens/api.py`, `tests/test_api.py`, `frontend/` | Ruff, `ty`, `89 passed, 13 subtests`; `tsc --noEmit` & `next build` PASS; live `:8000/api/health` (all 3 services `healthy`), 4 real pgvector docs, Postgres run persistence, and `:3001/` HTTP 200 | Seeded run `6b888e04-4532-4b94-bf0a-8ff48919697e` |
+| H | `evals/datasets/development.json`, `evals/datasets/held_out.json`, `src/verilens/eval_runner.py`, `tests/test_security_and_evals.py`, `.github/workflows/ci.yml`, `docs/demo-playbook.md` | Ruff, `ty`, `107 passed, 13 subtests`; initial `29/32` (`90.62%`) caught 3 excerpt typos → corrected `32/32` (`100%`), `0%` unsupported leaks, `100%` repeatability; CI eval gate + frontend build configured | Initial `e4431c26-3576-40ed-b1ec-975ba7175382`, fixed `c82e1e84-f99d-47a7-bf95-855b85824e7b` |
 
 ## Criteria
 
@@ -47,21 +50,21 @@ exists.
 
 | Category | Criterion | Weight | Status | Rating | Evidence | Required evidence and remaining gap | Next action |
 | --- | --- | ---: | --- | ---: | --- | --- | --- |
-| Reliability | Task success on golden dataset | 8 | IN_PROGRESS | 1 | B | At least 90% on 30+ human-reviewed cases in Langfuse. Two unlabelled drafts exist | Review origins and labels, expand toward 40 cases |
-| Reliability | Error handling, retries and fallbacks | 6 | TESTED | 4 | E | Live gateway-level (`verilens-broken-demo`) and app-level (`verilens-broken-nofallback`→`verilens-fast`) fallbacks verified in Langfuse with retry/fallback events | Exercise recovery during end-to-end research runs |
-| Reliability | Guardrails and safety | 6 | TESTED | 3 | C, E, F | Secret/PII redaction, live invalid-key rejection, SSRF IP/URL validation, prompt-injection detection, and `<untrusted_evidence>` boundaries tested | Add adversarial injection suite in Milestone D |
-| Reliability | Consistency and reproducibility | 5 | IN_PROGRESS | 3 | A, B, F | Pinned Docker digests & deps, prompt versions, local snapshots, stable IDs, deterministic verdicts & citation checks | Measure repeatability on frozen golden cases in Milestone D |
-| Agent Architecture and Depth | Multi-agent design fit | 8 | TESTED | 4 | D, F | Real LangGraph parallel fan-out/fan-in (`web_search`, `document_search`), bounded conditional re-search loop, and deterministic verdict/citation separation verified live | Expose live events via FastAPI SSE in Milestone C |
-| Agent Architecture and Depth | Code quality and readiness | 7 | TESTED | 4 | A, F | Strictly typed (`ty`), Ruff clean, `85 passed, 13 subtests`, modular `retrieval/` contract, hosted CI green | Add FastAPI/Next.js checks & eval gate in Milestones C–D |
-| Agent Architecture and Depth | Tool and data integration | 5 | TESTED | 4 | E, F | Live LiteLLM + Ollama, 768-dim Postgres+pgvector RAG with 4-doc corpus, live Wikipedia + OpenAlex web search, and local snapshots verified | Tune `verilens-primary` (8B) prompts & add user upload UI in Milestone C |
-| Observability and Gateway | Langfuse tracing depth | 6 | TESTED | 5 | E, F | 40-observation live multi-agent trace verified via read-back API (`SPAN`, `GENERATION`, `EVENT`, tokens, `cost_status: unavailable`, `secret_leaked: false`) | Attach eval scores per release in Milestone D |
-| Observability and Gateway | Evaluation and scores | 4 | IN_PROGRESS | 1 | B | Need versioned human and judge results per release | Review draft cases before scoring |
-| Observability and Gateway | AI Gateway setup | 5 | TESTED | 4 | E | Live LiteLLM Proxy + Ollama routing, restricted virtual key (`max_budget: 5.0`, `rpm_limit: 60`), invalid-key rejection, 768-dim embeddings, and gateway-level fallback verified | Keep virtual key tracking active across Milestone B runs |
-| User Interface | Usability and flow | 6 | TESTED | 4 | G | Complete New research → Live SSE → Report → History → Library → Evaluations flow running live on `:3001` | Conduct unaided new-user walkthrough & refine |
-| User Interface | Transparency of agent work | 5 | TESTED | 4 | G | Live SSE stages, Claim Evidence Inspector (score breakdown, independence notes, snapshots), disputed/unverified retention, and Trace & cost tab | Record live Langfuse link on full demo run |
-| User Interface | Visual polish and accessibility | 4 | TESTED | 4 | G | Original VeriLens editorial design (serif/sans/mono), solid/wavy/dotted underlines + icons (never color alone), responsive drawer & focus styles | Verify mobile viewport & keyboard focus manually |
-| Presentation | Live demo | 7 | NOT_STARTED | 1 | — | Three live questions, trace and controlled recovery | Identify reproducible demo scenarios |
-| Presentation | Clarity of story and architecture | 5 | IN_PROGRESS | 1 | D | Need a timed explanation under ten minutes | Connect user problem to architecture and trade-offs |
-| Presentation | Q&A | 3 | NOT_STARTED | 1 | — | Specific evidence on cost, failures and limits | Prepare answers from measured runs |
-| Impact and Problem Fit | Real-world value | 6 | NOT_STARTED | 1 | — | Validated user group and comparable manual baseline | Interview intended users and time matched tasks |
-| Impact and Problem Fit | Cost and latency efficiency | 4 | NOT_STARTED | 1 | — | Cost per report and p95 latency with sample size | Capture wall-clock timing and missing cost explicitly |
+| Reliability | Task success on golden dataset | 8 | TESTED | 4 | B, H | 32 frozen cases (`16` dev + `16` held-out): initial `29/32` (`90.62%`), fixed `32/32` (`100%`) recorded in Langfuse. Live LLM-extraction benchmark & external human audit remain open | Run live benchmark with stronger model when credits available |
+| Reliability | Error handling, retries and fallbacks | 6 | TESTED | 4 | E | Live gateway-level (`verilens-broken-demo`) and app-level (`verilens-broken-nofallback`→`verilens-fast`) fallbacks verified in Langfuse with retry/fallback events | Demonstrate live during presentation |
+| Reliability | Guardrails and safety | 6 | TESTED | 4 | C, E, F, H | Config + trace secret/synthetic-PII redaction, invalid-key rejection, SSRF IP/URL blocks, prompt-injection heuristics, and `<untrusted_evidence>` boundaries tested | Expand adversarial fuzzing if exposed publicly |
+| Reliability | Consistency and reproducibility | 5 | TESTED | 4 | A, B, F, H | Pinned Docker digests & deps, versioned prompts/datasets, snapshots, `100%` repeatability on 32 frozen cases | Document external web/LLM nondeterminism during Q&A |
+| Agent Architecture and Depth | Multi-agent design fit | 8 | TESTED | 4 | D, F | Real LangGraph parallel fan-out/fan-in (`web_search`, `document_search`), bounded conditional re-search loop, and deterministic verdict/citation separation verified live | Add STAIR hybrid retriever post-baseline |
+| Agent Architecture and Depth | Code quality and readiness | 7 | TESTED | 4 | A, F, G, H | Strictly typed (`ty`), Ruff clean, `107 passed, 13 subtests`, CI evaluation gate (`>= 90%`) & Next.js build job | Add containerized API/UI Compose profiles if deploying |
+| Agent Architecture and Depth | Tool and data integration | 5 | TESTED | 4 | E, F | Live LiteLLM + Ollama, 768-dim Postgres+pgvector RAG with 4-doc corpus + live upload, live Wikipedia + OpenAlex web search, and local snapshots | Optional Tavily/Firecrawl keys for broader web recall |
+| Observability and Gateway | Langfuse tracing depth | 6 | TESTED | 5 | E, F, H | Live 40-observation multi-agent trace + gateway/app fallback traces + golden eval scores verified via read-back API (`secret_leaked: false`) | Attach per-release eval traces in CI when hosted |
+| Observability and Gateway | Evaluation and scores | 4 | TESTED | 4 | B, H | Versioned 32-case split dataset (`v1.0`), reproducible runner, Langfuse scores recorded per release | Add external human reviewer sign-off + LLM judge |
+| Observability and Gateway | AI Gateway setup | 5 | TESTED | 4 | E | Live LiteLLM Proxy + Ollama routing, restricted virtual key (`max_budget: 5.0`, `rpm_limit: 60`), invalid-key rejection, 768-dim embeddings, and gateway-level fallback verified | Keep virtual key tracking active |
+| User Interface | Usability and flow | 6 | TESTED | 4 | G | Complete New research → Live SSE → Report → History → Library → Evaluations verified live in user screenshots on `:3001` | Conduct timed unaided new-user test |
+| User Interface | Transparency of agent work | 5 | TESTED | 4 | G | Live per-claim SSE stages, Claim Evidence Inspector, score breakdown, independence notes, disputed/unverified retention, and Trace & cost tab | Demo live |
+| User Interface | Visual polish and accessibility | 4 | TESTED | 4 | G | Original VeriLens editorial design (serif/sans/mono), solid/wavy/dotted underlines + icons (never color alone), responsive drawer & focus styles | Audit contrast/keyboard in browser |
+| Presentation | Live demo | 7 | IMPLEMENTED | 3 | H | Demo playbook with 3 live scenarios & verified failure-recovery traces ready | Rehearse live run-through (< 10 min) |
+| Presentation | Clarity of story and architecture | 5 | IMPLEMENTED | 4 | D, H | Clear problem, user group, architecture, zero-cost design & trade-offs documented in `docs/demo-playbook.md` | Practice delivery |
+| Presentation | Q&A | 3 | IMPLEMENTED | 4 | H | Honest measured latency, cost, `29/32→32/32` eval story, and limitations documented | Review numbers before judging |
+| Impact and Problem Fit | Real-world value | 6 | IN_PROGRESS | 2 | D, H | Clear target user group (analysts, students, researchers needing auditable uncertainty); timed manual baseline comparison still open | Run 1–2 matched manual-vs-VeriLens timing checks |
+| Impact and Problem Fit | Cost and latency efficiency | 4 | TESTED | 3 | E, F, H | Measured `\$0.00` external API cost (unavailable fields explicit), warm `0.12–0.49s`, cold `32–95s`, 2-round E2E `~77–128s`, eval `p50/p95` reported | Benchmark `Rounds=1` vs `Rounds=2` |

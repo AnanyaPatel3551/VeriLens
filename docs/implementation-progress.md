@@ -16,18 +16,10 @@ alone do not establish acceptance.
 | 1 | 1.5 Local zero-cost stack & live smoke | VERIFIED | All 4 pinned Docker containers `(healthy)`; live chat, 768-dim embed, gateway/app fallback, invalid-key rejection, and Langfuse UI screenshot confirmed |
 
 | 2–7 | Milestone B — Multi-agent research pipeline | VERIFIED | [Milestone B](acceptance/milestone-b.md): committed & pushed at `371f5c0`; 40-observation live Langfuse trace verified |
-| 8–9 | Milestone C — FastAPI backend, Postgres persistence, ordered SSE & Next.js workspace | TESTED | [Milestone C](acceptance/milestone-c.md): Ruff, `ty`, `89 passed, 13 subtests`, `tsc --noEmit`, `next build` green; both servers running live (`:8000`, `:3001`). Awaiting user visual & functional acceptance |
+| 8–9 | Milestone C — FastAPI backend, Postgres persistence, ordered SSE & Next.js workspace | VERIFIED | [Milestone C](acceptance/milestone-c.md): committed & pushed at `53696b2`; live user screenshots verified editorial UI, Evidence Inspector, service health & SSE flow |
+| 10–12 | Milestone D — 32-case golden dataset, eval runner + Langfuse scores, security suite, CI gate & demo playbook | VERIFIED | [Milestone D](acceptance/milestone-d.md): `107 passed, 13 subtests`; initial `29/32` → corrected `32/32` (`100%`, Langfuse trace `c82e1e84-f99d-47a7-bf95-855b85824e7b`), user approved final checkpoint |
 
-## Remaining milestones
+## Deferred Scope
 
-Next after Milestone C approval: **Milestone D (30+ human-reviewed golden
-cases, reproducible eval runner, LLM judge, Langfuse scores, adversarial
-security/injection suite, full Docker Compose, and 3 live demos)**.
-
-| Phase | Feature range | Goal |
-| --- | --- | --- |
-| 8 | 8.1–8.4 | FastAPI API, Postgres persistence, jobs and ordered SSE events |
-| 9 | 9.0–9.6 | Approved editorial workspace, live progress, report reader, claim inspector, history, library & evals |
-| 10 | 10.1–10.5 | Safety, prompt-injection, PII, SSRF, failure recovery and reproducibility hardening |
-| 11 | 11.1–11.5 | 30–40+ human-reviewed golden cases, eval runner, judge, Langfuse scores and optimization |
-| 12 | 12.1–12.4 | Release CI gate, full Docker Compose, deployment and 3 live demos |
+- **STAIR-inspired hybrid retrieval** is intentionally deferred until after this baseline evaluation (clean `Retriever.retrieve()` contract is already in place).
+- **External human label audit & live LLM golden benchmark** remain recommended next steps beyond the zero-cost local baseline.
