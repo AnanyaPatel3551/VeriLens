@@ -48,3 +48,17 @@ htmlcov/
 Thumbs.db
 node_modules/
 .next/
+*.tsbuildinfo
+
+# Local database volumes and model weights
+pgdata/
+*.gguf
+*.safetensors
+
+# Temporary local evaluation checkpoints and run exports
+/evals/results/*checkpoint*.jsonl
+/evals/results/eval_v2_*.json
+/evals/results/eval_v2_*.jsonl
+/evals/results/step3_paired_diagnostic.json
+/evals/results/live_demo_runs.json
+/evals/results/*_retest_runs.json

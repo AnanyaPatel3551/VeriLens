@@ -109,10 +109,13 @@ class SnapshotStore:
         return snapshot, cleaned
 
 
+_UNIT_WORDS = frozenset({"kib", "mib", "gib", "tib", "kb", "mb", "gb", "tb"})
+
+
 def _chunk_relevance_score(
     text: str, query_tokens: set[str], idx: int
 ) -> tuple[int, int, int]:
-    """Score a document chunk by lexical, numeric/unit, and heading signals."""
+    """Score a document chunk by exact numbers/units, lexical entities, and headings."""
     if not query_tokens:
         return (0, 0, -idx)
     low = text.lower()
@@ -123,13 +126,42 @@ def _chunk_relevance_score(
         for tok in query_tokens
         if len(tok) == 1 and re.search(rf"\b{re.escape(tok)}\b", low)
     )
-    token_hits = sum(
-        1 for tok in query_tokens if len(tok) >= 2 and (tok in words or tok in low)
+    # Strongly boost exact numeric codes/versions/byte units (e.g. 404, 204, 3.11, TiB).
+    num_tokens = {tok for tok in query_tokens if any(ch.isdigit() for ch in tok)}
+    unit_tokens = query_tokens & _UNIT_WORDS
+    exact_num_hits = sum(
+        1 for tok in num_tokens if re.search(rf"\b{re.escape(tok)}\b", low)
     )
-    # Prefer chunks containing explicit numbers/units/definitions when query asks for them.
+    exact_unit_hits = sum(1 for tok in unit_tokens if tok in words)
+    # Penalize chunks talking about a conflicting unit (e.g. GiB when query asks TiB).
+    other_unit_penalty = (
+        -2 if (unit_tokens and exact_unit_hits == 0 and (words & _UNIT_WORDS)) else 0
+    )
+    # Penalize chunks missing an explicit queried numeric code (e.g. 451 chunk on a 404 query).
+    missing_num_penalty = -3 if (num_tokens and exact_num_hits == 0) else 0
+
+    token_hits = sum(
+        1
+        for tok in query_tokens
+        if len(tok) >= 2
+        and tok not in num_tokens
+        and re.search(rf"\b{re.escape(tok)}\b", low)
+    )
     first_line = low.splitlines()[0] if low.splitlines() else ""
-    heading_hits = sum(1 for tok in query_tokens if len(tok) >= 2 and tok in first_line)
-    return (token_hits + short_hits, heading_hits, -idx)
+    heading_hits = sum(
+        1
+        for tok in query_tokens
+        if len(tok) >= 2 and re.search(rf"\b{re.escape(tok)}\b", first_line)
+    )
+    total = (
+        exact_num_hits * 4
+        + exact_unit_hits * 4
+        + token_hits
+        + short_hits
+        + other_unit_penalty
+        + missing_num_penalty
+    )
+    return (total, heading_hits, -idx)
 
 
 def prepare_passages(

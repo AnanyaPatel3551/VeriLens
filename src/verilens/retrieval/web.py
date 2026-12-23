@@ -563,16 +563,18 @@ class WebRetriever:
             summary = str(doc.get("summary") or "").strip()
             if not mdn_url or not title:
                 continue
-            # Gate MDN so unrelated web-API pages don't hijack physics, finance, or OS queries.
+            # Whole-word multi-token gate so e.g. SVG "kernelMatrix" never matches "Linux kernel".
             q_toks = {
                 t
                 for t in re.findall(r"[a-z0-9][a-z0-9._-]*", query.lower())
                 if len(t) >= 2 and t not in _QUERY_STOPWORDS
             }
             mdn_hay = f"{title} {summary}".lower()
-            mdn_title_hits = sum(1 for t in q_toks if t in title.lower())
-            mdn_total_hits = sum(1 for t in q_toks if t in mdn_hay)
-            if q_toks and mdn_title_hits == 0 and mdn_total_hits < 2:
+            mdn_total_hits = sum(
+                1 for t in q_toks if re.search(rf"\b{re.escape(t)}\b", mdn_hay)
+            )
+            min_mdn_hits = 2 if len(q_toks) >= 2 else 1
+            if q_toks and mdn_total_hits < min_mdn_hits:
                 continue
             url = f"https://developer.mozilla.org{mdn_url}"
             page_text = await _fetch_safe_page_text(
@@ -894,10 +896,12 @@ class WebRetriever:
                         else type(last_exc).__name__
                     )
                     err_label = f"{source_name}:{code}"
+                    query_errors.append(err_label)
                     self.last_errors.append(err_label)
                     logger.warning(
-                        "public_web_source_failed",
-                        extra={"source": source_name, "error": code},
+                        "public_web_source_failed source=%s error=%s",
+                        source_name,
+                        code,
                     )
             if (
                 not self.tavily_api_key
@@ -919,6 +923,7 @@ class WebRetriever:
                         self._cooldown_until["crossref"] = time.monotonic() + 15.0
             return found
 
+        query_errors: list[str] = []
         self.last_errors = []
         reformulated_query: str | None = None
         seen_search_queries: set[str] = set()
@@ -1028,6 +1033,7 @@ class WebRetriever:
                     else "wikipedia+openalex",
                     "sources": len(self.last_sources),
                     "passages": len(passages),
+                    "errors": list(query_errors),
                 },
             )
         return passages

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from verilens.agents.fact_checker import (
     cluster_independent_origins,
     validate_excerpt_against_passage,
@@ -19,6 +21,72 @@ from verilens.schemas import (
 )
 
 SYNTHESIZER_PROMPT_VERSION = "synthesizer_deterministic_v2"
+
+_ANSWER_STOPWORDS = frozenset(
+    {
+        "are",
+        "the",
+        "and",
+        "for",
+        "with",
+        "like",
+        "what",
+        "how",
+        "many",
+        "much",
+        "does",
+        "did",
+        "can",
+        "will",
+        "that",
+        "this",
+        "from",
+        "into",
+        "about",
+        "one",
+        "two",
+        "in",
+        "of",
+        "to",
+        "is",
+        "on",
+        "or",
+        "by",
+        "an",
+        "be",
+        "use",
+        "using",
+    }
+)
+
+
+def _content_tokens(text: str) -> set[str]:
+    return {
+        tok
+        for tok in re.findall(r"[a-z0-9][a-z0-9-]*", text.lower())
+        if len(tok) >= 3 and tok not in _ANSWER_STOPWORDS
+    }
+
+
+def _question_relevance_score(question: str, claim_text: str) -> tuple[int, float]:
+    """Return (overlapping_content_tokens, overlap_ratio) against the user question."""
+    q_toks = _content_tokens(question)
+    if not q_toks:
+        return 0, 1.0
+    c_toks = _content_tokens(claim_text)
+    hits = len(q_toks & c_toks)
+    return hits, hits / len(q_toks)
+
+
+def _is_directly_relevant(question: str, claim_text: str) -> bool:
+    q_toks = _content_tokens(question)
+    if not q_toks:
+        return True
+    hits, ratio = _question_relevance_score(question, claim_text)
+    min_hits = 2 if len(q_toks) >= 2 else 1
+    # Require > 50% coverage so echoing only a multi-word subject (e.g. "Server-Sent Events")
+    # without addressing the predicate/comparison is classified as context, not a direct answer.
+    return hits >= min_hits and ratio >= 0.65
 
 
 def build_citations(
@@ -183,7 +251,24 @@ def assemble_report(
                 )
             )
 
+    verified_findings.sort(
+        key=lambda vf: (
+            _question_relevance_score(question, vf.text),
+            vf.confidence_score,
+        ),
+        reverse=True,
+    )
+    has_direct_verified = any(
+        _is_directly_relevant(question, vf.text) for vf in verified_findings
+    )
+
     limitations = list(extra_limitations or [])
+    if verified_findings and not has_direct_verified:
+        limitations.append(
+            "None of the verified findings directly answer the primary question; "
+            "they provide related context only. Review the claim ledger below for "
+            "the closest unverified or disputed proposition addressing your question."
+        )
     if counts["supported"] == 0:
         limitations.append(
             "No claim reached the 2-independent-origin threshold required for 'supported'. "
@@ -213,6 +298,11 @@ def assemble_report(
             f"({counts['supported']} supported, {counts['disputed']} disputed, "
             f"{counts['unverified']} unverified):"
         ]
+        if not has_direct_verified:
+            summary_lines.append(
+                "Primary question status: unverified — the supported finding(s) below "
+                "provide related context only, not a direct answer."
+            )
         for vf in verified_findings:
             cite_tag = " ".join(f"[{c}]" for c in vf.citation_ids)
             summary_lines.append(f"- {vf.text} {cite_tag}".strip())
