@@ -266,6 +266,99 @@ def _retry_delay_seconds(exc: Exception, attempt: int, base_delay: float) -> flo
     return min(4.0, base_delay * (2**attempt))
 
 
+_AUTHORITATIVE_HOST_SUFFIXES = (
+    ".gov",
+    ".edu",
+    "ietf.org",
+    "rfc-editor.org",
+    "mozilla.org",
+    "whatwg.org",
+    "w3.org",
+    "python.org",
+    "sqlite.org",
+    "postgresql.org",
+    "kernel.org",
+    "nist.gov",
+    "bipm.org",
+    "iso.org",
+    "iana.org",
+    "claymath.org",
+    "who.int",
+    "ieee.org",
+    "acm.org",
+)
+
+
+def _is_authoritative_extlink(url: str) -> bool:
+    parts = urlsplit(url)
+    if parts.scheme not in {"http", "https"}:
+        return False
+    host = (parts.hostname or "").lower()
+    path = parts.path.lower()
+    if any(
+        bad in host
+        for bad in (
+            "web.archive.org",
+            "archive.org",
+            "wikipedia.org",
+            "wikimedia.org",
+            "youtube.com",
+            "twitter.com",
+            "x.com",
+            "facebook.com",
+            "amazon.com",
+        )
+    ):
+        return False
+    if path.endswith((".pdf", ".zip", ".gz", ".png", ".jpg", ".svg", ".mp4")):
+        return False
+    return any(
+        host == s.lstrip(".") or host.endswith(s) for s in _AUTHORITATIVE_HOST_SUFFIXES
+    )
+
+
+def _is_substantive_content(
+    title: str, content: str, *, min_extra_chars: int = 80
+) -> bool:
+    """Reject title-only bibliographic metadata leads as substantive evidence."""
+    t_norm = re.sub(r"\s+", " ", title.strip().lower())
+    c_norm = re.sub(r"\s+", " ", content.strip().lower())
+    if not c_norm or c_norm == t_norm:
+        return False
+    extra = (
+        c_norm.replace(t_norm, "", 1).strip() if c_norm.startswith(t_norm) else c_norm
+    )
+    return len(extra) >= min_extra_chars
+
+
+async def _fetch_safe_page_text(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    resolve_dns: bool,
+    max_bytes: int = 150_000,
+    max_chars: int = 12_000,
+) -> str | None:
+    """Fetch public HTML/text safely without redirects, credentials, or oversized bodies."""
+    try:
+        canonical = validate_public_url(url, resolve_dns=resolve_dns)
+    except UnsafeURLError:
+        return None
+    try:
+        resp = await client.get(canonical, timeout=8.0)
+        if resp.status_code != 200:
+            return None
+        ctype = resp.headers.get("content-type", "").lower()
+        if ctype and not any(t in ctype for t in ("text/html", "text/plain")):
+            return None
+        raw = resp.content[:max_bytes].decode("utf-8", errors="ignore")
+        if "text/html" in ctype or "<html" in raw[:300].lower():
+            return extract_readable_text(raw, max_chars=max_chars)
+        return sanitize_untrusted_text(raw, max_chars=max_chars)
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
 class WebRetriever:
     """Real web retriever implementing the shared Retriever protocol.
 
@@ -453,6 +546,169 @@ class WebRetriever:
             )
         return items
 
+    async def _search_mdn(
+        self, client: httpx.AsyncClient, query: str, top_k: int
+    ) -> list[dict[str, str | None]]:
+        """Free official MDN Web Docs search returning substantive technical prose."""
+        resp = await client.get(
+            "https://developer.mozilla.org/api/v1/search",
+            params={"q": query, "locale": "en-US"},
+        )
+        resp.raise_for_status()
+        docs = resp.json().get("documents", [])
+        items: list[dict[str, str | None]] = []
+        for doc in docs[: min(top_k, 2)]:
+            mdn_url = doc.get("mdn_url")
+            title = str(doc.get("title") or "").strip()
+            summary = str(doc.get("summary") or "").strip()
+            if not mdn_url or not title:
+                continue
+            # Gate MDN so unrelated web-API pages don't hijack physics, finance, or OS queries.
+            q_toks = {
+                t
+                for t in re.findall(r"[a-z0-9][a-z0-9._-]*", query.lower())
+                if len(t) >= 2 and t not in _QUERY_STOPWORDS
+            }
+            mdn_hay = f"{title} {summary}".lower()
+            mdn_title_hits = sum(1 for t in q_toks if t in title.lower())
+            mdn_total_hits = sum(1 for t in q_toks if t in mdn_hay)
+            if q_toks and mdn_title_hits == 0 and mdn_total_hits < 2:
+                continue
+            url = f"https://developer.mozilla.org{mdn_url}"
+            page_text = await _fetch_safe_page_text(
+                client, url, resolve_dns=self.resolve_dns
+            )
+            content = (
+                page_text
+                if (page_text and len(page_text) > len(summary))
+                else f"{title}\n\n{summary}"
+            )
+            if not _is_substantive_content(title, content, min_extra_chars=50):
+                continue
+            items.append(
+                {
+                    "title": title,
+                    "url": url,
+                    "publisher": "developer.mozilla.org",
+                    "content": content,
+                    "author": None,
+                    "doi": None,
+                }
+            )
+        return items
+
+    async def _search_ietf(
+        self, client: httpx.AsyncClient, query: str, top_k: int
+    ) -> list[dict[str, str | None]]:
+        """Free official IETF Datatracker RFC search returning authoritative abstracts."""
+        short = shorten_query(query, max_terms=2) or query
+        resp = await client.get(
+            "https://datatracker.ietf.org/api/v1/doc/document/",
+            params={"title__icontains": short, "type": "rfc", "limit": min(top_k, 2)},
+        )
+        resp.raise_for_status()
+        objs = resp.json().get("objects", [])
+        items: list[dict[str, str | None]] = []
+        for doc in objs[: min(top_k, 2)]:
+            name = str(doc.get("name") or "").strip()
+            title = str(doc.get("title") or name).strip()
+            abstract = str(doc.get("abstract") or "").strip()
+            if not name or not abstract:
+                continue
+            url = f"https://datatracker.ietf.org/doc/html/{name}"
+            content = f"{name.upper()}: {title}\n\n{abstract}"
+            if not _is_substantive_content(title, content, min_extra_chars=60):
+                continue
+            items.append(
+                {
+                    "title": f"{name.upper()} — {title}",
+                    "url": url,
+                    "publisher": "datatracker.ietf.org",
+                    "content": content,
+                    "author": None,
+                    "doi": None,
+                }
+            )
+        return items
+
+    async def _search_wikipedia_extlinks(
+        self, client: httpx.AsyncClient, query: str, top_k: int
+    ) -> list[dict[str, str | None]]:
+        """Follow up to 2 credible primary external references cited on Wikipedia."""
+        search_resp = await client.get(
+            "https://en.wikipedia.org/w/api.php",
+            params={
+                "action": "query",
+                "list": "search",
+                "srsearch": query,
+                "srlimit": 2,
+                "format": "json",
+            },
+        )
+        search_resp.raise_for_status()
+        hits = [
+            h
+            for h in search_resp.json().get("query", {}).get("search", [])
+            if "(disambiguation)" not in str(h.get("title") or "").lower()
+        ]
+        if not hits:
+            return []
+        title = str(hits[0].get("title") or "").strip()
+        if not title:
+            return []
+        ext_resp = await client.get(
+            "https://en.wikipedia.org/w/api.php",
+            params={
+                "action": "query",
+                "prop": "extlinks",
+                "ellimit": "30",
+                "titles": title,
+                "format": "json",
+            },
+        )
+        ext_resp.raise_for_status()
+        pages = ext_resp.json().get("query", {}).get("pages", {})
+        raw_links = [
+            str(entry.get("*") or "")
+            for p in pages.values()
+            if isinstance(p, dict)
+            for entry in p.get("extlinks", [])
+        ]
+        chosen_links: list[str] = []
+        seen_hosts: set[str] = set()
+        for link in raw_links:
+            if not _is_authoritative_extlink(link):
+                continue
+            host = (urlsplit(link).hostname or "").lower()
+            if host in seen_hosts:
+                continue
+            seen_hosts.add(host)
+            chosen_links.append(link)
+            if len(chosen_links) >= min(top_k, 2):
+                break
+
+        items: list[dict[str, str | None]] = []
+        for link in chosen_links:
+            page_text = await _fetch_safe_page_text(
+                client, link, resolve_dns=self.resolve_dns
+            )
+            if not page_text or not _is_substantive_content(
+                title, page_text, min_extra_chars=120
+            ):
+                continue
+            pub = _publisher_from_url(link)
+            items.append(
+                {
+                    "title": f"{title} (primary reference: {pub})",
+                    "url": link,
+                    "publisher": pub,
+                    "content": page_text,
+                    "author": None,
+                    "doi": None,
+                }
+            )
+        return items
+
     async def _search_crossref(
         self, client: httpx.AsyncClient, query: str, top_k: int
     ) -> list[dict[str, str | None]]:
@@ -517,7 +773,23 @@ class WebRetriever:
                 body_hits = sum(1 for tok in tokens if tok in body_l)
                 return (
                     title_hits * 2 + body_hits,
-                    1 if item.get("publisher") == "en.wikipedia.org" else 0,
+                    2
+                    if any(
+                        s in (item.get("publisher") or "")
+                        for s in (
+                            "mozilla.org",
+                            "ietf.org",
+                            "nist.gov",
+                            "bipm.org",
+                            "python.org",
+                            "sqlite.org",
+                            "postgresql.org",
+                            "whatwg.org",
+                            ".gov",
+                            ".edu",
+                        )
+                    )
+                    else (1 if item.get("publisher") == "en.wikipedia.org" else 0),
                 )
 
             min_hits = 2 if len(tokens) >= 2 else 1
@@ -550,6 +822,9 @@ class WebRetriever:
                 if self.tavily_api_key
                 else (
                     ("wikipedia", self._search_wikipedia, max(1, (top_k + 1) // 2)),
+                    ("wikipedia_extlinks", self._search_wikipedia_extlinks, 2),
+                    ("mdn", self._search_mdn, 2),
+                    ("ietf", self._search_ietf, 2),
                     ("openalex", self._search_openalex, max(1, (top_k + 1) // 2)),
                 )
             )
@@ -686,7 +961,24 @@ class WebRetriever:
 
         passages: list[EvidencePassage] = []
         seen_urls: set[str] = set()
+        seen_origins: set[str] = set()
+        # Two-pass selection: pick AT MOST 1 source per registered origin first so one site
+        # (e.g. developer.mozilla.org) cannot crowd out independent origins!
+        ordered_items = []
+        deferred_items = []
         for item in filtered_items:
+            raw_url = item.get("url") or ""
+            pub_key = _publisher_from_url(raw_url)
+            parts = pub_key.split(".")
+            origin_key = ".".join(parts[-2:]) if len(parts) >= 2 else pub_key
+            if origin_key in seen_origins:
+                deferred_items.append(item)
+            else:
+                seen_origins.add(origin_key)
+                ordered_items.append(item)
+        ordered_items.extend(deferred_items)
+
+        for item in ordered_items:
             raw_url = item.get("url") or ""
             try:
                 canonical = validate_public_url(raw_url, resolve_dns=self.resolve_dns)
@@ -696,12 +988,15 @@ class WebRetriever:
             if canonical in seen_urls:
                 continue
             content = item.get("content") or ""
-            if not content.strip():
+            title_val = item.get("title") or canonical
+            if not content.strip() or not _is_substantive_content(
+                title_val, content, min_extra_chars=20
+            ):
                 continue
             seen_urls.add(canonical)
             snapshot, cleaned = self.snapshots.save(
                 origin_type="web",
-                title=item.get("title") or canonical,
+                title=title_val,
                 url=raw_url,
                 canonical_url=canonical,
                 publisher=item.get("publisher") or _publisher_from_url(canonical),
@@ -714,6 +1009,7 @@ class WebRetriever:
                 prepare_passages(
                     snapshot,
                     cleaned,
+                    query=query,
                     max_passages=self.max_passages_per_source,
                     score=1.0,
                 )

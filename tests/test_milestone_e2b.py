@@ -100,7 +100,7 @@ class TestDocumentRelevanceFiltering(unittest.TestCase):
                 "What does IEC 80000-13 specify?",
                 "Binary Prefix Standard",
                 "Powers of two use mebi and gibi prefixes.",
-                0.68,
+                0.75,
             )
         )
 

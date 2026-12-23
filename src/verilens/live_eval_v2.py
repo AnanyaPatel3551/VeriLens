@@ -22,6 +22,7 @@ from verilens.agents.fact_checker import (
     CLAIM_EXTRACTOR_PROMPT_VERSION,
 )
 from verilens.agents.judge import JUDGE_PROMPT_VERSION, judge_report
+from verilens.agents.judge_v2 import JUDGE_V2_PROMPT_VERSION, judge_excerpt_entailment
 from verilens.agents.planner import PLANNER_PROMPT_VERSION
 from verilens.cli import _postgres_dsn
 from verilens.config import load_settings
@@ -32,6 +33,11 @@ from verilens.eval_v2 import (
     dataset_file_sha256,
     evaluate_claim_aligned_case,
     load_matching_checkpoint,
+)
+from verilens.eval_v2_2 import (
+    EVALUATOR_V2_2_VERSION,
+    aggregate_eval_v2_2,
+    evaluate_claim_aligned_v2_2,
 )
 from verilens.gateway import OpenAICompatibleGateway
 from verilens.gateway_resilience import (
@@ -98,6 +104,8 @@ async def run_live_eval_v2(
     max_iterations: int = 1,
     max_claims: int = 3,
     use_judge: bool = True,
+    evaluator_version: str = "v2.2",
+    use_excerpt_judge: bool = False,
     checkpoint_path: Path = Path("evals/results/eval_v2_dev_checkpoint.jsonl"),
     out_path: Path = Path("evals/results/eval_v2_dev_baseline.json"),
     resume: bool = True,
@@ -116,17 +124,21 @@ async def run_live_eval_v2(
         "doc_min_similarity": DEFAULT_MIN_SIMILARITY,
         "doc_high_similarity_bypass": DEFAULT_HIGH_SIMILARITY_BYPASS,
         "doc_require_keyword_overlap": True,
-        "web_providers": "wikipedia+openalex+crossref_fallback",
+        "web_providers": "wikipedia+extlinks+mdn+ietf+openalex+crossref_fallback",
         "web_query_reformulation": "bounded_2_step",
+        "full_doc_query_ranked_chunks": True,
     }
     prompt_versions = {
         "planner": PLANNER_PROMPT_VERSION,
         "claim_extractor": CLAIM_EXTRACTOR_PROMPT_VERSION,
         "claim_assessor": CLAIM_ASSESSOR_PROMPT_VERSION,
-        "judge": JUDGE_PROMPT_VERSION,
+        "judge": JUDGE_V2_PROMPT_VERSION if use_excerpt_judge else JUDGE_PROMPT_VERSION,
     }
+    active_eval_ver = (
+        EVALUATOR_V2_2_VERSION if evaluator_version == "v2.2" else EVALUATOR_VERSION
+    )
     fingerprint = EvalRunFingerprint(
-        evaluator_version=EVALUATOR_VERSION,
+        evaluator_version=active_eval_ver,
         dataset_version=str(dataset["version"]),
         dataset_sha256=dataset_file_sha256(raw_text),
         release_sha=_git_sha(),
@@ -216,7 +228,32 @@ async def run_live_eval_v2(
 
             judge_dict: dict[str, Any] | None = None
             judge_grounding_proxy: float | None = None
-            if use_judge:
+            excerpt_entailment_score: float | None = None
+            excerpt_audits: list[dict[str, Any]] = []
+            if use_excerpt_judge and report.claim_ledger:
+                audits_ok = 0
+                audits_total = 0
+                for cv in report.claim_ledger:
+                    for ref in (*cv.supporting_evidence, *cv.contradicting_evidence):
+                        if audits_total >= 4:
+                            break
+                        ea = await judge_excerpt_entailment(
+                            question=case["question"],
+                            claim_text=cv.claim_text,
+                            qualifiers=cv.qualifiers,
+                            ref=ref,
+                            passage=None,
+                            gateway=resilient,
+                            model="verilens-fast",
+                        )
+                        excerpt_audits.append(ea.model_dump(mode="json"))
+                        if ea.error is None:
+                            audits_total += 1
+                            if ea.agrees_with_claimed_stance:
+                                audits_ok += 1
+                if audits_total > 0:
+                    excerpt_entailment_score = round(audits_ok / audits_total, 4)
+            elif use_judge:
                 jres = await judge_report(
                     report,
                     str(case.get("acceptance_criteria", "")),
@@ -228,13 +265,22 @@ async def run_live_eval_v2(
                 if jres.error is None and report.citations:
                     judge_grounding_proxy = round(jres.grounding / 5.0, 4)
 
-            scored = evaluate_claim_aligned_case(
-                case,
-                report,
-                semantic_entailment_score=None,
-            )
+            if evaluator_version == "v2.2":
+                scored = evaluate_claim_aligned_v2_2(
+                    case,
+                    report,
+                    excerpt_entailment_score=excerpt_entailment_score,
+                )
+            else:
+                scored = evaluate_claim_aligned_case(
+                    case,
+                    report,
+                    semantic_entailment_score=excerpt_entailment_score,
+                )
             scored["judge_grounding_proxy"] = judge_grounding_proxy
-            scored["excerpt_entailment_status"] = "unmeasured"
+            scored["excerpt_audits"] = excerpt_audits
+            if not use_excerpt_judge:
+                scored["excerpt_entailment_status"] = "unmeasured"
             scored["fingerprint"] = fp_digest
             scored["question"] = case["question"]
             scored["latency_seconds"] = round(latency, 3)
@@ -268,7 +314,11 @@ async def run_live_eval_v2(
                 fh.write(json.dumps(scored) + "\n")
             case_results.append(scored)
 
-        summary = aggregate_eval_v2(case_results, fingerprint=fingerprint)
+        summary = (
+            aggregate_eval_v2_2(case_results, fingerprint=fingerprint)
+            if evaluator_version == "v2.2"
+            else aggregate_eval_v2(case_results, fingerprint=fingerprint)
+        )
         latencies = [float(r["latency_seconds"]) for r in case_results]
         tokens = [int(r.get("total_tokens", 0)) for r in case_results]
         summary["executed_at"] = (
@@ -355,6 +405,8 @@ def main() -> int:
     parser.add_argument("--max-iterations", type=int, default=1)
     parser.add_argument("--max-claims", type=int, default=3)
     parser.add_argument("--no-judge", action="store_true")
+    parser.add_argument("--evaluator", choices=["v2.0", "v2.2"], default="v2.2")
+    parser.add_argument("--excerpt-judge", action="store_true")
     parser.add_argument("--no-resume", action="store_true")
     parser.add_argument(
         "--checkpoint", default="evals/results/eval_v2_dev_checkpoint.jsonl"
@@ -370,6 +422,8 @@ def main() -> int:
             max_iterations=args.max_iterations,
             max_claims=args.max_claims,
             use_judge=not args.no_judge,
+            evaluator_version=args.evaluator,
+            use_excerpt_judge=args.excerpt_judge,
             checkpoint_path=Path(args.checkpoint),
             out_path=Path(args.out),
             resume=not args.no_resume,

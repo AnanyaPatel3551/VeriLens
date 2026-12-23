@@ -109,25 +109,102 @@ class SnapshotStore:
         return snapshot, cleaned
 
 
+def _chunk_relevance_score(
+    text: str, query_tokens: set[str], idx: int
+) -> tuple[int, int, int]:
+    """Score a document chunk by lexical, numeric/unit, and heading signals."""
+    if not query_tokens:
+        return (0, 0, -idx)
+    low = text.lower()
+    words = set(re.findall(r"[a-z0-9][a-z0-9._-]*", low))
+    # Preserve single-letter tech tokens like "c" in "written in C".
+    short_hits = sum(
+        1
+        for tok in query_tokens
+        if len(tok) == 1 and re.search(rf"\b{re.escape(tok)}\b", low)
+    )
+    token_hits = sum(
+        1 for tok in query_tokens if len(tok) >= 2 and (tok in words or tok in low)
+    )
+    # Prefer chunks containing explicit numbers/units/definitions when query asks for them.
+    first_line = low.splitlines()[0] if low.splitlines() else ""
+    heading_hits = sum(1 for tok in query_tokens if len(tok) >= 2 and tok in first_line)
+    return (token_hits + short_hits, heading_hits, -idx)
+
+
 def prepare_passages(
     snapshot: SourceSnapshot,
     content: str,
     *,
+    query: str = "",
     max_passages: int = 4,
     chunk_size: int = 900,
     overlap: int = 120,
+    max_scan_chunks: int = 40,
     score: float = 0.0,
 ) -> list[EvidencePassage]:
-    """Build deduplicated, provenance-linked EvidencePassage records from a source."""
+    """Build deduplicated, query-ranked EvidencePassage records across bounded document content."""
     seen_hashes: set[str] = set()
-    passages: list[EvidencePassage] = []
+    candidates: list[tuple[int, str, str, str]] = []
     for idx, (location, text) in enumerate(
         chunk_text(content, chunk_size=chunk_size, overlap=overlap)
     ):
+        if idx >= max_scan_chunks:
+            break
         text_hash = hash_text(text)
         if text_hash in seen_hashes:
             continue
         seen_hashes.add(text_hash)
+        candidates.append((idx, location, text, text_hash))
+
+    if query.strip() and len(candidates) > max_passages:
+        stopwords = {
+            "the",
+            "and",
+            "for",
+            "with",
+            "that",
+            "this",
+            "are",
+            "was",
+            "were",
+            "what",
+            "when",
+            "where",
+            "which",
+            "how",
+            "many",
+            "does",
+            "did",
+            "can",
+            "is",
+            "in",
+            "on",
+            "of",
+            "to",
+            "by",
+            "an",
+            "or",
+            "into",
+            "from",
+            "about",
+        }
+        q_tokens = {
+            tok.strip("._-")
+            for tok in re.findall(r"[a-z0-9][a-z0-9._-]*", query.lower())
+            if tok.strip("._-") and tok.strip("._-") not in stopwords
+        }
+        ranked = sorted(
+            candidates,
+            key=lambda item: _chunk_relevance_score(item[2], q_tokens, item[0]),
+            reverse=True,
+        )
+        selected = ranked[:max_passages]
+    else:
+        selected = candidates[:max_passages]
+
+    passages: list[EvidencePassage] = []
+    for idx, location, text, text_hash in selected:
         pid = stable_id("psg", f"{snapshot.source_id}:{location}:{text_hash[:10]}")
         passages.append(
             EvidencePassage(
@@ -150,6 +227,4 @@ def prepare_passages(
                 or contains_prompt_injection(text),
             )
         )
-        if len(passages) >= max_passages:
-            break
     return passages

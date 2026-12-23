@@ -24,7 +24,26 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_EMBEDDING_DIMS = 768
 DEFAULT_MIN_SIMILARITY = float(os.getenv("DOC_MIN_SIMILARITY", "0.55"))
-DEFAULT_HIGH_SIMILARITY_BYPASS = float(os.getenv("DOC_HIGH_SIMILARITY_BYPASS", "0.65"))
+DEFAULT_HIGH_SIMILARITY_BYPASS = float(os.getenv("DOC_HIGH_SIMILARITY_BYPASS", "0.72"))
+
+_GENERIC_DOC_WORDS = frozenset(
+    {
+        "python",
+        "http",
+        "data",
+        "file",
+        "files",
+        "standard",
+        "system",
+        "library",
+        "protocol",
+        "mode",
+        "type",
+        "version",
+        "using",
+        "used",
+    }
+)
 
 _DOC_STOPWORDS = frozenset(
     {
@@ -88,7 +107,14 @@ def passes_doc_relevance(
     if not q_tokens:
         return True
     haystack = extract_content_tokens(f"{title} {text}")
-    return bool(q_tokens & haystack)
+    overlap = q_tokens & haystack
+    if not overlap:
+        return False
+    # Prevent a single broad word like "python" from matching an unrelated corpus note (e.g. tomllib on pathlib).
+    specific_q = q_tokens - _GENERIC_DOC_WORDS
+    if specific_q and not (specific_q & haystack) and len(overlap) < 2:
+        return False
+    return True
 
 
 _SCHEMA_SQL = """
